@@ -1,0 +1,26 @@
+# 编译产物
+/dist/
+*.exe
+*.pdb
+
+# 个人数据、真实报告和本地素材，绝不提交
+/本地文件/
+/demo/
+*.tsv
+settings.ini
+年报_*.html
+季报_*.html
+月报_*.html
+周报_*.html
+Weekly_*.html
+Monthly_*.html
+Quarterly_*.html
+Yearly_*.html
+!/docs/demo/*.html
+/docs/demo/*_分享版.html
+
+*.wav
+*.mp4
+!/docs/media/winrecap.mp4
+
+.claude/

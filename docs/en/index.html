@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WinRecap - Your Windows usage report</title>
+<meta name="description" content="Records how you use your Windows PC and turns it into weekly, monthly, quarterly and yearly reports. Free, open source, processed locally.">
+<link rel="alternate" hreflang="en" href="./"><link rel="alternate" hreflang="zh-CN" href="../">
+<meta property="og:title" content="WinRecap"><meta property="og:description" content="Your Windows usage report"><meta property="og:image" content="../og.png">
+<link rel="icon" href="../favicon.ico">
+<style>
+:root{color-scheme:light;--bg:#fff;--alt:#f4f5f7;--ink:#17191d;--ink2:#5f6672;--line:#e3e6ea;--a:#257de0;--soft:#9dc8f7;--track:#e7eaee}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#16181c;--alt:#1e2025;--ink:#f0f1f3;--ink2:#a3a8b2;--line:#30333a;--a:#338ced;--soft:#1b64be;--track:#2a2d34}}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}:focus-visible{outline:2px solid var(--a);outline-offset:4px;border-radius:6px}
+h1,h2{font-family:"Segoe UI Variable Display","Segoe UI","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-weight:600;letter-spacing:-.015em;margin:0;text-wrap:balance}h3{font-size:18px;font-weight:600;margin:0}
+.w{max-width:1160px;margin:auto;padding-inline:clamp(20px,4vw,48px)}
+nav{position:sticky;top:0;z-index:9;background:var(--bg)}nav .w{display:flex;align-items:center;gap:28px;height:64px;font-size:15px}nav .m{display:flex;gap:10px;align-items:center;font-weight:600;font-size:17px;margin-right:auto}nav a:not(.m){color:var(--ink2)}nav a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--a);color:#fff;font-weight:600;border-radius:9px;padding:0 26px;height:48px;transition:filter .15s}.btn:hover{filter:brightness(1.08)}.plain{background:var(--track);color:var(--ink)}.acts{display:flex;flex-wrap:wrap;gap:12px}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:40px;padding-block:48px 88px}.hero>*{min-width:0}
+h1{font-size:clamp(30px,3.6vw,47px);line-height:1.25}.lead{font-size:19px;color:var(--ink2);margin:22px 0 34px;max-width:25em}.meta{color:var(--ink2);font-size:14px;margin-top:16px}
+#dial{width:100%;max-width:480px;margin:auto;display:block;aspect-ratio:1;touch-action:pan-y}
+section{padding-block:clamp(64px,8vw,104px)}.alt{background:var(--alt)}h2{font-size:clamp(27px,3.2vw,40px);line-height:1.3}.sub{color:var(--ink2);font-size:18px;margin:14px 0 0;max-width:36em}.sub,.lead{text-wrap:pretty}
+.stage{perspective:1800px;margin-top:48px}.stage picture{display:block;transform:rotateX(var(--rx,26deg)) scale(var(--sc,.9));transform-origin:50% 0;will-change:transform}
+img{display:block;width:100%;height:auto}.shot{border-radius:12px;box-shadow:0 0 0 1px var(--line),0 40px 90px -30px rgba(10,30,70,.35)}
+.tabs{display:inline-flex;background:var(--alt);border-radius:10px;padding:4px;margin:32px 0 20px}.tabs button{font:inherit;font-size:15px;border:0;background:none;color:var(--ink2);padding:6px 20px;border-radius:7px;cursor:pointer}.tabs button[aria-pressed=true]{background:var(--a);color:#fff;font-weight:600}
+iframe{width:100%;height:min(760px,82vh);border:0;border-radius:12px;display:block;background:var(--bg);box-shadow:0 0 0 1px var(--line)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:56px clamp(32px,6vw,72px);margin-top:48px}.charts>*{min-width:0}.charts>:first-child{grid-column:1/-1}figure{margin:0}figcaption{border-top:1px solid var(--line);padding-top:16px;margin-bottom:22px}figcaption p,.faq p{color:var(--ink2);margin:4px 0 0}
+.two{display:grid;grid-template-columns:1fr 1.35fr;gap:clamp(36px,6vw,80px);align-items:center}.two>*{min-width:0}
+.toast{max-width:440px;margin:auto;order:-1}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,72px);margin-top:44px}.cols h3{margin-bottom:10px}.cols ul{list-style:none;margin:0;padding:0}.cols li{padding:12px 0;border-top:1px solid var(--line)}.no li{color:var(--ink2)}
+video{width:100%;border-radius:12px;display:block;background:#000;margin-top:40px}
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:40px clamp(32px,6vw,72px);margin-top:44px}.get{display:flex;align-items:center;justify-content:space-between;gap:32px;flex-wrap:wrap}
+footer{border-top:1px solid var(--line);color:var(--ink2);font-size:14px}footer .w{display:flex;justify-content:space-between;gap:16px;padding-block:28px;flex-wrap:wrap}
+@media(max-width:860px){.hero{grid-template-columns:1fr;padding-block:16px 56px}#dial{max-width:320px;order:-1}.two,.cols,.charts,.faq{grid-template-columns:1fr}.toast{order:0}nav a:not(.m,.lang){display:none}iframe{height:620px}.faq{gap:28px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.stage picture{transform:none}}
+</style>
+</head>
+<body>
+<nav><div class="w"><a class="m" href="#"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><path d="M25.7 19.5A10.3 10.3 0 1 1 24 9.4" fill="none" stroke="var(--a)" stroke-width="4.6" stroke-linecap="round"/><circle cx="16" cy="16" r="3.2" fill="var(--a)"/></svg>WinRecap</a><a href="#report">Reports</a><a href="#ai">AI usage</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a><a data-repo href="#">GitHub</a><a class="lang" href="../" lang="zh-CN">中文</a></div></nav>
+<main>
+<div class="w hero"><div><h1>WinRecap<br>Windows usage reports</h1><p class="lead">It records how you use your PC and writes a report every week, month, quarter and year, ready whenever you want to look back.</p><div class="acts"><a class="btn" data-download href="#download">Download</a><a class="btn plain" data-repo href="#">View source</a></div><div class="meta">Free and open source, for Windows 10 / 11, 0.6 MB</div></div><canvas id="dial" role="img" aria-label="24-hour dial; a longer bar means more use in that hour"></canvas></div>
+
+<section class="alt"><div class="w"><h2>Your PC time, recorded for you</h2><p class="sub">Open it to see how long you have been on today and which programs took the time. It sits in the tray, with no timers to start.</p><div class="stage" id="stage"><picture><source srcset="ui/overview-dark.webp" media="(prefers-color-scheme:dark)"><img class="shot" loading="lazy" src="ui/overview.webp" width="1470" height="1020" alt="WinRecap overview page with today's usage time and most used programs"></picture></div></div></section>
+
+<section id="report"><div class="w"><h2>Weekly, monthly, quarterly and yearly reports, on time</h2><p class="sub">These are sample reports. Scroll and click around.</p><div class="tabs" role="group" aria-label="Report period"><button data-r="周报_2026-W47" aria-pressed="false">Week</button><button data-r="月报_2026-11" aria-pressed="false">Month</button><button data-r="季报_2026-Q4" aria-pressed="false">Quarter</button><button data-r="年报_2026" aria-pressed="true">Year</button></div><iframe id="frame" title="Sample report" loading="lazy" src="../demo/年报_2026.html#en"></iframe></div></section>
+
+<section class="alt"><div class="w"><h2>See your routine, focus and habits</h2><div class="charts"><figure><figcaption><h3>Every day of the year</h3><p>One square per day. Crunch weeks and days off are easy to spot.</p></figcaption><picture><source srcset="ui/calendar-dark.webp" media="(prefers-color-scheme:dark)"><img loading="lazy" src="ui/calendar.webp" width="1588" height="352" alt="Usage time for each day of a year"></picture></figure><figure><figcaption><h3>Your week</h3><p>When you usually start and stop, Monday to Sunday.</p></figcaption><picture><source srcset="ui/rhythm-dark.webp" media="(prefers-color-scheme:dark)"><img loading="lazy" src="ui/rhythm.webp" width="1216" height="504" alt="Usage by weekday and hour"></picture></figure><figure><figcaption><h3>Focus</h3><p>How often you switch programs each hour. Fewer switches, better focus.</p></figcaption><picture><source srcset="ui/focus-dark.webp" media="(prefers-color-scheme:dark)"><img loading="lazy" src="ui/focus.webp" width="1216" height="386" alt="Program switches per hour"></picture></figure></div></div></section>
+
+<section id="ai"><div class="w two"><div><h2>All your AI usage in one place</h2><p class="sub">WinRecap finds the AI tools on your PC and recognises 54 of them. For Claude Code, Codex, Gemini CLI and others you can see turns, tokens and favourite models.</p></div><picture><source srcset="ui/ai-dark.webp" media="(prefers-color-scheme:dark)"><img class="shot" loading="lazy" src="ui/ai.webp" width="1470" height="1020" alt="AI page listing tokens and turns per tool"></picture></div></section>
+
+<section class="alt"><div class="w two"><div><h2>Know when a report is ready</h2><p class="sub">Pick the time yourself, 9 am by default. It waits while the PC is locked or something is full screen.</p></div><picture class="toast"><source srcset="ui/toast-dark.webp" media="(prefers-color-scheme:dark)"><img loading="lazy" src="ui/toast.webp" width="612" height="267" alt="Notification saying the weekly report is ready, with View and Later buttons"></picture></div></section>
+
+<section id="privacy"><div class="w"><h2>Your data stays on your PC</h2><p class="sub">No account and no uploads. Apart from usage time, every item can be turned off.</p><div class="cols"><div><h3>Recorded</h3><ul><li>Program names and usage time</li><li>Number of clicks, scrolls and copies</li><li>Time with sound, network traffic, CPU and memory load</li><li>Turns, tokens and models from AI tools</li></ul></div><div class="no"><h3>Never recorded</h3><ul><li>Keyboard input</li><li>Window titles, URLs and file names</li><li>Copied content and AI conversations</li><li>Screenshots and audio</li></ul></div></div></div></section>
+
+<section class="alt" id="film" hidden><div class="w"><h2>WinRecap in one minute</h2><p class="sub">The video is in Chinese.</p><video controls preload="none" playsinline poster="../media/poster.jpg" src="../media/winrecap.mp4"></video></div></section>
+
+<section id="faq"><div class="w"><h2>Questions</h2><div class="faq"><div><h3>Will it slow my PC down?</h3><p>It uses about 35 MB of memory and 0.3% of one CPU core in the background.</p></div><div><h3>How does it know I am using the PC?</h3><p>The clock stops after 2 minutes without keyboard or mouse input, or 3 hours while a video or game is full screen.</p></div><div><h3>Can I see data from before I installed it?</h3><p>Some of it. Windows keeps its own event log and battery report, which usually go back a few weeks to a few months.</p></div><div><h3>Why do some AI tools show no tokens?</h3><p>Some tools, such as Cursor, do not store token counts on your PC. For those you get conversation turns or usage time.</p></div><div><h3>Where is my data?</h3><p>In the WinRecap folder under your user folder, one file per day. The files are not encrypted, so other programs running under your account can read them.</p></div><div><h3>Can I share a report?</h3><p>Yes. Every report comes with a sharing copy that leaves out program names, AI tools, models and hardware.</p></div></div></div></section>
+
+<section class="alt" id="download"><div class="w get"><div><h2>Download WinRecap</h2><p class="sub">For 64-bit Windows 10 / 11. No administrator rights needed.</p></div><div class="acts"><a class="btn" data-download href="#download">Installer</a><a class="btn plain" data-portable href="#download">Portable</a></div></div></section>
+</main>
+<footer><div class="w"><span>WinRecap, MIT License</span><a data-repo href="#">GitHub</a></div></footer>
+<script>
+// Derive repository and download links from user.github.io/repo
+const host=location.hostname.match(/^([^.]+)\.github\.io$/),name=location.pathname.split('/')[1],repo=host?`https://github.com/${host[1]}/${name||host[1]+'.github.io'}`:'';
+if(repo){document.querySelectorAll('[data-repo]').forEach(a=>a.href=repo);document.querySelectorAll('[data-download]').forEach(a=>a.href=repo+'/releases/latest/download/WinRecapSetup.exe');document.querySelectorAll('[data-portable]').forEach(a=>a.href=repo+'/releases/latest/download/WinRecap.exe')}
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x==b));document.getElementById('frame').src='../demo/'+encodeURIComponent(b.dataset.r)+'.html#en'};
+const stage=document.getElementById('stage');if(!still)addEventListener('scroll',()=>{const r=stage.getBoundingClientRect(),k=Math.min(1,Math.max(0,1-(r.top-innerHeight*.18)/(innerHeight*.75)));stage.style.setProperty('--rx',(1-k)*26+'deg');stage.style.setProperty('--sc',.9+.1*k)},{passive:true});
+fetch('../media/poster.jpg',{method:'HEAD'}).then(r=>{if(r.ok)document.getElementById('film').hidden=false}).catch(()=>{});
+
+// 3D dial
+const c=document.getElementById('dial'),g=c.getContext('2d'),V=[8,3,0,0,0,0,0,6,18,38,46,40,20,24,42,48,44,34,18,28,44,52,40,22],M=Math.max(...V),pk=V.indexOf(M);let tx=.5,ty=-.35,x=.5,y=-.35,t0=0;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function draw(now){t0=t0||now;const k=still?1:Math.min(1,(now-t0)/1600),grow=1-Math.pow(1-k,4),s=c.clientWidth*devicePixelRatio;if(c.width!=Math.round(s))c.width=c.height=Math.round(s);x+=(tx-x)*.06;y+=(ty-y)*.06;const idle=still?0:Math.sin(now/3200)*.05;
+ const a=y+idle,b=x*.9+idle,P=(X,Y,Z)=>{let X1=X*Math.cos(b)+Z*Math.sin(b),Z1=-X*Math.sin(b)+Z*Math.cos(b),Y1=Y*Math.cos(a)-Z1*Math.sin(a);Z1=Y*Math.sin(a)+Z1*Math.cos(a);const f=3.4/(3.4+Z1);return[s/2+X1*f*s*.46,s/2+Y1*f*s*.46,f,Z1]};
+ g.clearRect(0,0,s,s);g.lineCap='round';const L=[];
+ for(let h=0;h<24;h++){const t=(h+.5)/24*2*Math.PI,at=(r,z)=>P(Math.sin(t)*r,-Math.cos(t)*r,z),v=V[h]/M*grow;L.push([at(.55,0),at(.95,0),css('--track')]);if(v>.01)L.push([at(.55,-.1),at(.55+.4*v,-.1),h==pk?css('--a'):css('--soft')])}
+ L.sort((p,q)=>q[0][3]+q[1][3]-p[0][3]-p[1][3]);for(const[p,q,col]of L){g.strokeStyle=col;g.lineWidth=s*.032*(p[2]+q[2])/2;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()}
+ const o=P(0,0,0);g.textAlign='center';g.fillStyle=css('--ink');g.font=`600 ${s*.082}px "Segoe UI Variable Display","Segoe UI",sans-serif`;g.fillText(pk+':00',o[0],o[1]+s*.012);g.fillStyle=css('--ink2');g.font=`${s*.034}px "Segoe UI","Microsoft YaHei UI",sans-serif`;g.fillText('Busiest hour',o[0],o[1]+s*.068);
+ if(!still)requestAnimationFrame(draw)}
+if(!still)addEventListener('pointermove',e=>{tx=(e.clientX/innerWidth-.5)*1.1;ty=-(e.clientY/innerHeight-.5)*.9},{passive:true});else{x=tx=y=ty=0}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

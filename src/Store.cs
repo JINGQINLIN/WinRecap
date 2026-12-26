@@ -1,0 +1,218 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text;
+
+namespace WinRecap
+{
+    class AppUse
+    {
+        public string Name = "", Hint = "";
+        public int Opens;
+        public double Longest;
+        public double[] Hours = new double[24];
+        public void Add(AppUse o)
+        {
+            Opens += o.Opens; Longest = Math.Max(Longest, o.Longest);
+            for (int h = 0; h < 24; h++) Hours[h] += o.Hours[h];
+        }
+    }
+
+    // 一天的汇总。只有按小时的合计，没有逐条的时间线。
+    class Day
+    {
+        public const int Active = 0, Idle = 1, Switches = 2, Clicks = 3, Wheel = 4, Meters = 5, Copies = 6, Down = 7, Up = 8, Battery = 9, Sound = 10, Volume = 11, Mic = 12, Cam = 13, Cpu = 14, Mem = 15, LoadSecs = 16, Screens = 17, Usb = 18, Watch = 19, Fields = 20, MinFields = 10;
+        public const string HiddenKey = "(hidden)";
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        public string Date = "", First = "", Last = "", Late = "";
+        public int Unlocks;
+        public double[][] Hours = Enumerable.Range(0, 24).Select(i => new double[Fields]).ToArray();
+        public Dictionary<string, AppUse> Apps = new Dictionary<string, AppUse>();
+
+        public Day(string date) { Date = date; }
+
+        public void Touch(DateTime t)
+        {
+            string s = t.ToString("HH:mm", Inv);
+            if (t.Hour < 5) Late = s; else { if (First == "") First = s; Last = s; }
+        }
+
+        public AppUse App(string key, string name, string hint)
+        {
+            AppUse a;
+            if (!Apps.TryGetValue(key, out a)) Apps[key] = a = new AppUse { Name = name, Hint = hint };
+            return a;
+        }
+
+        // 把指定程序并入“已隐藏”，名称不再保留
+        public bool Hide(ICollection<string> keys)
+        {
+            bool changed = false;
+            foreach (string k in Apps.Keys.Where(keys.Contains).ToList())
+            {
+                AppUse a = Apps[k]; Apps.Remove(k); App(HiddenKey, "已隐藏", "").Add(a); changed = true;
+            }
+            return changed;
+        }
+
+        static string Clean(string s) { return new string((s ?? "").Select(c => char.IsControl(c) ? ' ' : c).ToArray()).Trim(); }
+        static string N(double v) { return Math.Round(v, 2).ToString("0.##", Inv); }
+        static double P(string s)
+        {
+            double v; return double.TryParse(s, NumberStyles.Float, Inv, out v) && v >= 0 && !double.IsInfinity(v) ? v : 0;
+        }
+
+        public string Serialize()
+        {
+            var sb = new StringBuilder("# WinRecap v2\t" + Date + "\n# H 小时 活跃秒 空闲秒 切换 点击 滚轮 鼠标米 复制 下载MB 上传MB 电池秒 有声秒 音量累计 麦克风秒 摄像头秒 处理器累计 内存累计 负载秒 外接屏秒 U盘次数 全屏观看秒\n# A 程序 名称 提示 打开次数 最长连续秒 24小时活跃秒\n");
+            sb.Append("M\tfirst\t" + First + "\nM\tlast\t" + Last + "\nM\tlate\t" + Late + "\nM\tunlocks\t" + Unlocks + "\n");
+            for (int h = 0; h < 24; h++) if (Hours[h].Any(v => v > 0)) sb.Append("H\t" + h + "\t" + string.Join("\t", Hours[h].Select(N)) + "\n");
+            foreach (var a in Apps.OrderByDescending(x => x.Value.Hours.Sum()))
+                sb.Append("A\t" + Clean(a.Key) + "\t" + Clean(a.Value.Name) + "\t" + a.Value.Hint + "\t" + a.Value.Opens + "\t" + N(a.Value.Longest) + "\t" + string.Join(",", a.Value.Hours.Select(N)) + "\n");
+            return sb.ToString();
+        }
+
+        public static Day Parse(string date, IEnumerable<string> lines)
+        {
+            var d = new Day(date);
+            foreach (string line in lines)
+            {
+                string[] f = line.Split('\t'); int h;
+                if (f[0] == "M" && f.Length == 3)
+                {
+                    if (f[1] == "unlocks") d.Unlocks = (int)Math.Min(P(f[2]), 1e6);
+                    DateTime t; if (!DateTime.TryParseExact(f[2], "HH:mm", Inv, DateTimeStyles.None, out t)) continue;
+                    if (f[1] == "first") d.First = f[2]; else if (f[1] == "last") d.Last = f[2]; else if (f[1] == "late") d.Late = f[2];
+                }
+                else if (f[0] == "H" && f.Length >= 2 + MinFields && int.TryParse(f[1], out h) && h >= 0 && h < 24)
+                    for (int i = 0; i < Math.Min(Fields, f.Length - 2); i++) d.Hours[h][i] = P(f[i + 2]);
+                else if (f[0] == "A" && f.Length == 7)
+                {
+                    string[] v = f[6].Split(','); if (v.Length != 24) continue;
+                    d.Apps[f[1]] = new AppUse { Name = f[2], Hint = f[3], Opens = (int)Math.Min(P(f[4]), 1e6), Longest = P(f[5]), Hours = v.Select(P).ToArray() };
+                }
+            }
+            return d;
+        }
+    }
+
+    class Store
+    {
+        public readonly string Root, DataDir;
+        public string HideFile { get { return Pick("隐藏名单.txt", "hidden.txt"); } }
+        public string CategoryFile { get { return Pick("自定义分类.txt", "categories.txt"); } }
+        public string ReportDir { get { return Pick("报告", "Reports"); } }
+        // 文件名按首次使用时的语言定，之后切换语言也沿用
+        string Pick(string zh, string en) { string a = Path.Combine(Root, zh), b = Path.Combine(Root, en); return File.Exists(a) || Directory.Exists(a) ? a : File.Exists(b) || Directory.Exists(b) || Lang.En ? b : a; }
+        public string SettingsFile { get { return Path.Combine(Root, "settings.ini"); } }
+
+        public Store(string root)
+        {
+            Root = Path.GetFullPath(root); if (Root.Length > 3) Root = Root.TrimEnd('\\', '/'); DataDir = Path.Combine(Root, "data");
+        }
+
+        // 只允许当前用户、系统和管理员访问，放到其他盘也一样
+        public void Create()
+        {
+            if (!Directory.Exists(Root))
+            {
+                var acl = new DirectorySecurity(); acl.SetAccessRuleProtection(true, false);
+                foreach (var id in new IdentityReference[] { WindowsIdentity.GetCurrent().User, new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null) })
+                    acl.AddAccessRule(new FileSystemAccessRule(id, FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                Directory.CreateDirectory(Root, acl);
+            }
+            Directory.CreateDirectory(DataDir);
+            if (!File.Exists(HideFile)) File.WriteAllText(HideFile, Lang.T("# 每行一个程序文件名，例如 game.exe。保存后一分钟内生效，历史记录里的名称也会一并抹去。\r\n", "# One program file name per line, such as game.exe. Takes effect within a minute and also removes the name from past records.\r\n"), Encoding.UTF8);
+            if (!File.Exists(CategoryFile)) File.WriteAllText(CategoryFile, Lang.T("# 每行一条：程序文件名=分类\r\n# 可用分类：开发 浏览 沟通 办公 创作 影音 游戏 工具 其他\r\n# 例如 myapp.exe=办公\r\n", "# One per line: program file name=category\r\n# Categories: Development, Browsing, Communication, Office, Creative, Media, Games, Utilities, Other\r\n# For example myapp.exe=Office\r\n"), Encoding.UTF8);
+        }
+
+        static IEnumerable<string> Lines(string file)
+        {
+            return File.Exists(file) ? File.ReadAllLines(file).Select(l => l.Trim()).Where(l => l != "" && !l.StartsWith("#")) : new string[0];
+        }
+        public HashSet<string> Hidden() { return new HashSet<string>(Lines(HideFile).Select(l => l.ToLowerInvariant())); }
+        public Dictionary<string, string> Categories()
+        {
+            var r = new Dictionary<string, string>();
+            foreach (string l in Lines(CategoryFile)) { int i = l.LastIndexOf('='); if (i > 0) r[l.Substring(0, i).Trim().ToLowerInvariant()] = Lang.Back(l.Substring(i + 1).Trim()); }
+            return r;
+        }
+
+        string FileOf(string date) { return Path.Combine(DataDir, date + ".tsv"); }
+        public Day Load(string date) { string f = FileOf(date); return Day.Parse(date, File.Exists(f) ? File.ReadAllLines(f, Encoding.UTF8) : new string[0]); }
+
+        // 先写临时文件再替换，断电也不会留下半个文件
+        public void Save(Day d)
+        {
+            string f = FileOf(d.Date), tmp = f + ".tmp";
+            File.WriteAllText(tmp, d.Serialize(), new UTF8Encoding(false));
+            Swap(tmp, f);
+        }
+        public static void Swap(string tmp, string f) { Retry(delegate { if (File.Exists(f)) File.Replace(tmp, f, null); else File.Move(tmp, f); }); }
+        // 杀毒软件等会短暂占用刚写完的文件，稍等再试
+        public static void Retry(Action a) { for (int i = 0; ; i++) try { a(); return; } catch (IOException) { if (i == 5) throw; System.Threading.Thread.Sleep(50); } }
+
+        public List<Day> LoadRange(DateTime from, DateTime to)
+        {
+            var r = new List<Day>(); if (!Directory.Exists(DataDir)) return r;
+            foreach (string f in Directory.GetFiles(DataDir, "*.tsv").OrderBy(x => x))
+            {
+                string n = Path.GetFileNameWithoutExtension(f); DateTime t;
+                if (DateTime.TryParseExact(n, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= from && t < to) r.Add(Load(n));
+            }
+            return r;
+        }
+
+        public void PurgeHidden(HashSet<string> hidden) { foreach (Day d in LoadRange(DateTime.MinValue, DateTime.MaxValue)) if (d.Hide(hidden)) Save(d); }
+        public void AddHidden(string exe) { if (!Hidden().Contains(exe)) File.AppendAllText(HideFile, exe + "\r\n", Encoding.UTF8); }
+        public void RemoveHidden(string exe) { File.WriteAllLines(HideFile, File.ReadAllLines(HideFile).Where(l => l.Trim().ToLowerInvariant() != exe), Encoding.UTF8); }
+        public void DeleteData() { foreach (string f in Directory.GetFiles(DataDir, "*.tsv*")) { string one = f; Retry(delegate { File.Delete(one); }); } }
+    }
+
+    static class Category
+    {
+        public static readonly string[] Names = { "开发", "浏览", "沟通", "办公", "创作", "影音", "游戏", "工具", "其他" };
+        static readonly Dictionary<string, string> Map = new Dictionary<string, string>();
+        static Category()
+        {
+            Add("开发", "code devenv rider64 idea64 pycharm64 webstorm64 clion64 goland64 cursor windsurf trae windowsterminal wt openconsole cmd powershell pwsh powershell_ise mintty git-bash sublime_text notepad++ android-studio studio64 docker_desktop postman dbeaver navicat datagrip64 claude codex unity unrealeditor vmware virtualbox githubdesktop sourcetree fork hbuilderx wechatdevtools matlab rstudio arduino_ide");
+            Add("浏览", "chrome msedge firefox brave opera vivaldi arc 360se 360chrome 360chromex qqbrowser sogouexplorer quark zen iexplore doubao chatgpt perplexity");
+            Add("沟通", "weixin wechat wechatappex qq tim dingtalk feishu lark wxwork telegram discord slack teams ms-teams zoom wemeetapp outlook olk thunderbird foxmail whatsapp skype signal");
+            Add("办公", "winword excel powerpnt onenote wps et wpp wpspdf acrobat acrord32 sumatrapdf foxitpdfreader notepad obsidian notion typora evernote yinxiang zotero xmind logseq visio winproj onenoteim");
+            Add("创作", "photoshop illustrator afterfx indesign lightroom audition blender figma jianyingpro capcut resolve obs64 obs32 clipstudiopaint krita gimp-2.10 inkscape cinema4d maya 3dsmax sketchup acad comfyui mspaint canva");
+            Add("影音", "cloudmusic qqmusic spotify kugou kwmusic applemusic potplayermini64 potplayermini vlc mpv mpc-hc64 bilibili 哔哩哔哩 iqiyi qiyiclient youku tencentvideo qqlive microsoft.media.player video.ui foobar2000 douyin netease wmplayer photos");
+            Add("游戏", "steam steamwebhelper epicgameslauncher wegame battle.net riotclientux leagueclientux league cs2 dota2 yuanshen genshinimpact starrail zenlesszonezero valorant-win64-shipping minecraft gameoverlayui xboxpcapp narakabladepoint");
+            Map["adobe premiere pro.exe"] = "创作";
+            Add("工具", "explorer taskmgr systemsettings applicationframehost searchhost startmenuexperiencehost shellexperiencehost mmc regedit 7zfm winrar bandizip everything snipaste snippingtool powertoys screenclippinghost calculatorapp clash-verge geek uninstalltool cpuz hwinfo64 msiafterburner winstore.app baidunetdisk thunder idman control lockapp");
+        }
+        static void Add(string cat, string names) { foreach (string n in names.Split(' ')) Map[n + ".exe"] = cat; }
+
+        public static string Of(string key, string hint, Dictionary<string, string> custom)
+        {
+            string c;
+            if (custom != null && custom.TryGetValue(key, out c) && Names.Contains(c)) return c;
+            if (hint == "game") return "游戏";
+            return Map.TryGetValue(key, out c) ? c : "其他";
+        }
+        public static string HintOf(string path)
+        {
+            string p = path.ToLowerInvariant();
+            return p.Contains("\\steamapps\\common\\") || p.Contains("\\epic games\\") || p.Contains("\\xboxgames\\") || p.Contains("\\wegameapps\\") ? "game" : "";
+        }
+        public static string FriendlyName(string path)
+        {
+            string file = Path.GetFileNameWithoutExtension(path);
+            try
+            {
+                string s = (System.Diagnostics.FileVersionInfo.GetVersionInfo(path).FileDescription ?? "").Trim();
+                return s == "" || s.Length > 48 ? file : s;
+            }
+            catch (Exception) { return file; }
+        }
+    }
+}

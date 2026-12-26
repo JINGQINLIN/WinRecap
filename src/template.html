@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{color-scheme:light;--page:#fff;--card:#fff;--ink:#17191d;--ink2:#5f6672;--grid:#e9ebee;--axis:#c3c7ce;--line:#e3e6ea;--sunk:#f2f4f6;--track:#e9ecf0;--up:#17191d;
+--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647;--c9:#9aa1aa;--soft:#9dc8f7;
+--h0:#f0f2f4;--h1:#cce3fd;--h2:#84b9f3;--h3:#338ced;--h4:#1b64be;--h5:#0e3d7e}
+:root[data-theme=dark]{color-scheme:dark;--page:#191919;--card:#191919;--ink:#f0f1f3;--ink2:#a3a8b2;--grid:#2d2f33;--axis:#474747;--line:#303236;--sunk:#26282c;--track:#2b2d32;
+--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263;--c9:#7b8088;--soft:#1b64be;
+--h0:#26282c;--h1:#0e3d7e;--h2:#1b64be;--h3:#338ced;--h4:#84b9f3;--h5:#cce3fd}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 "Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,.hero,.fact b,.big,.ins b{font-family:"Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+.wrap{max-width:1160px;margin:auto;padding-inline:clamp(18px,4vw,48px)}
+button,select{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--c1);outline-offset:3px;border-radius:4px}
+.top{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:56px;padding-block:9px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;margin-right:auto}.brand svg{width:20px;height:20px}
+select,.btn{background:var(--sunk);border:0;border-radius:7px;padding:0 12px;font-size:13px;height:32px;cursor:pointer}.btn:hover{background:var(--track)}
+.seg{display:inline-flex;background:var(--sunk);border-radius:7px;padding:3px}.seg button{border:0;background:none;color:var(--ink2);font-size:13px;line-height:20px;padding:3px 11px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600}[data-theme=dark] .seg button[aria-pressed=true]{background:#3a3d43}
+.cover{display:grid;grid-template-columns:1.15fr 1fr;gap:40px;align-items:center;padding-block:56px 48px}.cover>*{min-width:0}
+h1{font-size:19px;font-weight:600;margin:0}.dates{color:var(--ink2);margin:2px 0 30px}
+.hero{font-size:clamp(76px,12.5vw,148px);font-weight:600;line-height:.95;letter-spacing:-.05em;white-space:nowrap}.hero small{font-size:.17em;letter-spacing:0;font-weight:500;margin-left:.45em}
+.lead{font-size:18px;line-height:1.7;margin:26px 0 0;max-width:28em}.lead span{color:var(--ink2)}
+#dial{max-width:420px;width:100%;margin:auto}#dial line{stroke-width:13;stroke-linecap:round}#dial text{font-size:13px}#dial .c{fill:var(--ink);font-size:30px;font-weight:600}
+.ins{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line)}.ins div{padding:24px 24px 26px;border-left:1px solid var(--line);min-width:0}.ins div:first-child{border:0;padding-left:0}
+.ins span,.k{color:var(--ink2);font-size:13.5px}.ins b{display:block;font-size:22px;font-weight:600;line-height:1.35;margin:4px 0 2px;overflow-wrap:anywhere}
+section{display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px;padding-block:60px;border-bottom:1px solid var(--line)}section>*{min-width:0}
+h2{font-size:23px;font-weight:600;line-height:1.38;margin:0;text-wrap:balance}.sub{color:var(--ink2);font-size:14px;margin:10px 0 0}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}h3{font-size:15px;font-weight:600;margin:0}.blk+.blk,.k+.blk{margin-top:48px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:48px}.g32{display:grid;grid-template-columns:1.45fr 1fr;gap:48px}.g2>*,.g32>*{min-width:0;margin:0!important}
+.scroll{overflow-x:auto;padding-bottom:4px}svg{display:block;width:100%;height:auto}svg text{fill:var(--ink2);font-size:12px}svg .v{fill:var(--ink);font-weight:600}
+.scale{display:flex;gap:4px;align-items:center;justify-content:flex-end;font-size:12px;color:var(--ink2);margin-top:12px}.scale i{width:12px;height:12px;border-radius:3px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);margin-top:14px}.leg i,.sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px}
+.stack{display:flex;gap:2px;height:28px}.stack span{border-radius:4px;min-width:2px;font-size:12px;font-weight:600;color:#fff;padding:0 8px;line-height:28px;white-space:nowrap}
+.row{display:grid;grid-template-columns:minmax(80px,150px) 1fr 82px 84px;gap:14px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:0 10px;margin-inline:-10px;width:calc(100% + 20px);border-radius:7px;font-size:14px;height:38px}.row.s{grid-template-columns:minmax(80px,150px) 1fr 82px}
+button.row{cursor:pointer}button.row:hover{background:var(--sunk)}button.row[aria-pressed=true]{background:var(--sunk);font-weight:600}
+.row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .b{height:8px}.row .b span{display:block;height:100%;border-radius:0 4px 4px 0;min-width:2px}.row .t,.row .d{text-align:right;font-variant-numeric:tabular-nums}.row .d{color:var(--ink2);font-size:13px;font-weight:400;white-space:nowrap}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:36px 32px}.fact{margin:0}.fact dt{color:var(--ink2);font-size:13.5px}.fact dd{margin:0}.fact b,.big{display:block;font-size:30px;font-weight:600;line-height:1.35;letter-spacing:-.02em}.fact span{font-size:13.5px;color:var(--ink2)}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:26px 20px}.kv b{display:block;font-size:20px;font-weight:600;line-height:1.45}
+details{margin-top:14px;font-size:13.5px}summary{cursor:pointer;color:var(--ink2);width:max-content}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:8px}th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left;padding-left:0}th{font-weight:500;color:var(--ink2)}
+#tip{position:fixed;display:none;pointer-events:none;z-index:9;background:var(--ink);color:var(--page);border-radius:7px;padding:7px 11px;font-size:13px;line-height:1.5;white-space:pre-line;max-width:280px}
+footer{padding:32px 0 48px;color:var(--ink2);font-size:13px}
+@media(max-width:900px){.cover{grid-template-columns:1fr;padding-block:36px;gap:32px}#dial{max-width:330px}section{grid-template-columns:1fr;gap:26px;padding-block:44px}.ins{grid-template-columns:1fr 1fr}.ins div,.ins div:first-child{padding:18px 16px 18px 0;border:0}.ins div:nth-child(even){padding-left:16px}.g2,.g32{grid-template-columns:1fr;gap:40px}}
+@media(max-width:600px){.facts,.kv{grid-template-columns:1fr 1fr;gap:26px 18px}.fact b{font-size:24px}.ins b{font-size:18px}.row{grid-template-columns:96px 1fr 76px;gap:10px}.row .d,.vs{display:none}.row.s{grid-template-columns:96px 1fr 76px}.lead{font-size:16px}}
+@media print{.top{position:static}.top .r,details{display:none}section{break-inside:avoid;padding-block:28px}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+.win{display:inline-flex;align-items:center;gap:2px;margin-left:4px}.win button{width:34px;height:32px;border:0;border-radius:7px;background:none;color:var(--ink2);cursor:pointer;display:grid;place-items:center;padding:0}.win svg{width:16px;height:16px}.win button:hover{background:var(--sunk);color:var(--ink)}.win button[data-win=close]:hover{background:#dc3c3d;color:#fff}.win i{width:1px;height:16px;background:var(--line);margin:0 6px}.win button.on{color:var(--c1)}
+html.app{scrollbar-width:none}html.app::-webkit-scrollbar,html.app .scroll::-webkit-scrollbar{display:none}html.app .scroll{scrollbar-width:none}html.app .top{border-color:transparent}html.app .top .wrap{max-width:none;padding-inline:20px 10px;min-height:52px;cursor:default;user-select:none}html.app.moved .top{border-color:var(--line)}
+@media print{.win{display:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25.7 19.5A10.3 10.3 0 1 1 24 9.4" fill="none" stroke="var(--c1)" stroke-width="4.6" stroke-linecap="round"/><circle cx="16" cy="16" r="3.2" fill="var(--c1)"/></svg>WinRecap</div><select class="r" id="range" data-en="Time range" aria-label="时间范围"></select><span class="seg r" id="src" role="group" data-en="Data source" aria-label="数据来源"></span><button class="btn r" id="theme"></button><button class="btn r" id="lang"></button><button class="btn r" id="print"></button><span class="win" id="win" hidden><button data-win="share" data-en="Switch to the sharing copy" aria-label="切换分享版" title="切换分享版"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3l4 4-4 4M13 7H7a4 4 0 0 0-4 4v2"/></svg></button><button data-win="folder" data-en="Show in folder" aria-label="在文件夹中显示" title="在文件夹中显示"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12.5v-9h4l1.5 2H14v7z"/></svg></button><i></i><button data-win="min" data-en="Minimize" aria-label="最小化" title="最小化"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5h9"/></svg></button><button data-win="max" data-en="Maximize" aria-label="最大化" title="最大化"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg></button><button data-win="close" data-en="Close" aria-label="关闭" title="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></span></div></div>
+<main class="wrap"><div class="cover"><div><h1 id="title"></h1><div class="dates" id="dates"></div><div class="hero" id="hero"></div><p class="lead" id="lead"></p></div><div id="dial"></div></div><div class="ins" id="ins"></div><div id="app"></div></main><div id="tip" role="tooltip"></div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),S=D.sys,P=D.p,$=i=>document.getElementById(i),YR=P.kind=='year';
+// 中英文都在页面里，随时切换
+let EN=false,WD=[],FD=[];const Z=(z,e)=>EN?e:z,tr=s=>EN?D.terms[s]||s:s,MF='January February March April May June July August September October November December'.split(' '),MO=m=>MF[m-1].slice(0,3),CM=()=>Z('，',', '),N=(x,z,e='')=>n(x)+Z(' '+z,e&&' '+e);
+const KI=['week','month','quarter','year'].indexOf(P.kind),PY=P.key.slice(0,4),PN=()=>Z(['周报','月报','季报','年报'],['Weekly report','Monthly report','Quarterly report','Yearly report'])[KI],PZ=['上周','上月','上季度','去年'][KI]+(P.partial?'同期':''),PE=(P.partial?'the same point ':'')+'the previous '+P.kind;
+const PT=()=>[()=>{const w=+P.key.slice(6);return Z(`${PY} 年第 ${w} 周`,`Week ${w}, ${PY}`)},()=>{const m=+P.key.slice(5);return Z(`${PY} 年 ${m} 月`,`${MF[m-1]} ${PY}`)},()=>{const q=+P.key.slice(6);return Z(`${PY} 年第${'一二三四'[q-1]}季度`,`Q${q} ${PY}`)},()=>Z(PY+' 年',PY)][KI]();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),n=(x,d=0)=>Number(x).toLocaleString(Z('zh-CN','en-US'),{maximumFractionDigits:d});
+const sum=a=>a.reduce((x,y)=>x+y,0),pct=(a,b)=>b?Math.round(a/b*100):0;
+const dur=m=>m<1?Math.round(m*60)+Z(' 秒',' sec'):m<59.5?Math.round(m)+Z(' 分钟',' min'):n(m/60,m<6000?1:0)+Z(' 小时',' h'),md=s=>Z(+s.slice(5,7)+' 月 '+ +s.slice(8,10)+' 日',MO(+s.slice(5,7))+' '+ +s.slice(8,10)),at=s=>new Date(s+'T12:00'),wd=s=>(at(s).getDay()+6)%7;
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,plus=(s,k)=>{const d=at(s);d.setDate(d.getDate()+k);return iso(d)};
+const tip=t=>`data-tip="${esc(t)}" tabindex="0"`,cc=c=>`var(--c${D.cats.indexOf(c)+1})`;
+const seg=(id,o,cur)=>`<span class="seg" data-seg="${id}" role="group">${o.map(([v,l])=>`<button data-v="${v}" aria-pressed="${v==cur}">${l}</button>`).join('')}</span>`;
+const table=(h,r)=>`<details><summary>${Z('数据表','Data table')}</summary><div class="scroll"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${x.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+const blk=(t,c,extra='')=>`<div class="blk">${t||extra?`<div class="hd"><h3>${t}</h3>${extra}</div>`:''}${c}</div>`;
+const sec=(h,s,b,note)=>`<section><div><h2${note?' '+tip(note):''}>${h}</h2>${s?`<p class="sub">${s}</p>`:''}</div><div>${b}</div></section>`;
+const big=x=>EN?x>=1e9?n(x/1e9,2)+'B':x>=1e6?n(x/1e6,1)+'M':x>=1e4?n(x/1e3)+'K':n(x):x>=1e8?n(x/1e8,2)+' 亿':x>=1e4?n(x/1e4,x>=1e6?0:1)+' 万':n(x);
+
+// 小时行里各字段的位置
+const F={act:1,idle:2,sw:3,cl:4,wh:5,m:6,cp:7,dn:8,up:9,bat:10,snd:11,vol:12,mic:13,cam:14,cpu:15,mem:16,ld:17,scr:18,usb:19,wat:20};
+const norm=a=>a.map(d=>{const g={d:d.d,late:d.late,un:d.un,a:d.a,act:Array(24).fill(0),raw:d.h};d.h.forEach(r=>g.act[r[0]]=r[F.act]/60);return g});
+const COL=norm(D.days),OLD=norm(D.prev),LOG=Object.entries(S.awake).map(([d,act])=>({d,act}));
+const st={src:COL.length&&COL.length*2>=LOG.length?'col':LOG.length?'log':'col',range:'all',heat:'act',aim:'tok',app:'time',pick:null,prog:'time',theme:matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'};
+try{st.theme=localStorage.getItem('winrecap-theme')||st.theme}catch{}
+const all=()=>st.src=='col'?COL:LOG,days=()=>all().filter(d=>st.range=='all'||d.d.slice(5,7)==st.range);
+const field=(ds,f)=>{const h=Array(24).fill(0);ds.forEach(d=>(d.raw||[]).forEach(r=>h[r[0]]+=r[F[f]]||0));return h},T=(ds,f)=>sum(field(ds,f)),act=ds=>sum(ds.map(d=>sum(d.act)));
+
+function ticks(max){for(let s=max<4?.1:1;;s*=10)for(const k of[1,2,5])if(max/(k*s)<=4){const c=Math.ceil(max/(k*s)-1e-9);return Array.from({length:c+1},(_,i)=>+(i*k*s).toFixed(2))}}
+// v：每列一个数，或一组 [值, 颜色] 堆叠
+function columns(v,labels,tips,{every=1,color='var(--c1)',W=820,H=230,fmt=x=>n(x,1),tops}={}){
+ const sm=W<500,L=sm?34:42,B=26,Tp=20,st=v.map(x=>Array.isArray(x)?x:[[x,color]]),tot=st.map(x=>sum(x.map(y=>y[0]))),max=Math.max(...tot,.1),tk=ticks(max),top=tk.at(-1),y=x=>Tp+(H-Tp-B)*(1-x/top),s=(W-L)/v.length,bw=Math.min(24,s*.62),pk=tot.indexOf(Math.max(...tot));
+ let g=tk.map(t=>`<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--${t?'grid':'axis'})"/><text x="${L-9}" y="${y(t)+4}" text-anchor="end">${n(t,1)}</text>`).join('');
+ st.forEach((x,i)=>{const c=L+s*(i+.5),l=x.filter(p=>p[0]>0);let a=0,b='';
+  l.forEach((p,k)=>{const y0=y(a)-(k?2:0),y1=y(a+=p[0]),h=Math.max(1,y0-y1),r=k==l.length-1?Math.min(4,h,bw/2):0;b+=`<path fill="${p[1]}" d="M${c-bw/2} ${y0}V${y0-h+r}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}V${y0}z"/>`});
+  g+=`<g ${tip(tips[i])}><rect x="${c-s/2}" y="${Tp}" width="${s}" height="${H-Tp-B}" fill="transparent"/>${b}${i==pk&&a>0?`<text class="v" x="${c}" y="${y(a)-7}" text-anchor="middle">${fmt(tops?tops[i]:a)}</text>`:''}</g>`;
+  if(i%every==0)g+=`<text x="${c}" y="${H-6}" text-anchor="middle">${labels[i]}</text>`});
+ return`<div class="scroll"><svg style="min-width:${sm?0:Math.min(W,540)}px" viewBox="0 0 ${W} ${H}">${g}</svg></div>`}
+function levels(vals){const v=vals.filter(x=>x>0).sort((a,b)=>a-b),q=[.2,.4,.6,.8].map(p=>v[Math.floor(v.length*p)]||0);return x=>x<=0?0:1+q.filter(t=>x>t).length}
+const scale=()=>'<div class="scale">'+Z('少','Less')+[0,1,2,3,4,5].map(i=>`<i style="background:var(--h${i})"></i>`).join('')+Z('多','More')+'</div>';
+function calendar(ds){
+ const by=Object.fromEntries(ds.map(d=>[d.d,sum(d.act)])),lv=levels(Object.values(by)),end=YR?P.from.slice(0,4)+'-12-31':P.to,off=wd(P.from),c=YR?12:22,p=c+3,L=26;let g='',m='',i=off,w=0;
+ for(let k=P.from;k<=end;k=plus(k,1),i++){const v=by[k]||0,x=L+Math.floor(i/7)*p,y=20+i%7*p;w=x+c;
+  if(k.slice(5,7)!=m){m=k.slice(5,7);g+=`<text x="${x+(i%7?p:0)}" y="12">${Z(+m+'月',MO(+m))}</text>`}
+  g+=`<rect x="${x}" y="${y}" width="${c}" height="${c}" rx="${YR?3:5}" fill="var(--h${lv(v)})" data-tip="${md(k)} ${WD[i%7]}\n${k in by?dur(v):Z('无记录','No record')}"/>`}
+ Z(['一','三','五','日'],['M','W','F','S']).forEach((t,k)=>g+=`<text x="0" y="${20+c/2+4+k*2*p}">${t}</text>`);
+ return`<div class="scroll"><svg style="${YR?'min-width:700px':`width:${w}px`}" viewBox="0 0 ${w} ${20+7*p}" role="img" aria-label="${Z('每日使用时长日历','Usage time by day')}">${g}</svg></div>${scale()}`}
+function heat(ds){
+ const f=st.src=='col'?st.heat:'act',u={act:v=>dur(v),sw:v=>N(v,'次切换','switches'),cl:v=>N(v,'次点击','clicks'),m:v=>N(v,'米','m'),snd:v=>dur(v/60)}[f],g=WD.map(()=>Array(24).fill(0)),cnt=Array(7).fill(0);
+ ds.forEach(d=>{const w=wd(d.d);cnt[w]++;if(f=='act')d.act.forEach((v,h)=>g[w][h]+=v);else d.raw.forEach(r=>g[w][r[0]]+=r[F[f]])});
+ g.forEach((r,w)=>r.forEach((v,h)=>r[h]=cnt[w]?v/cnt[w]:0));const lv=levels(g.flat()),W=620,cw=(W-40)/24;
+ let s='';g.forEach((r,w)=>{s+=`<text x="0" y="${w*25+15}">${WD[w]}</text>`;r.forEach((v,h)=>s+=`<rect x="${40+h*cw}" y="${w*25}" width="${cw-3}" height="22" rx="3" fill="var(--h${lv(v)})" data-tip="${WD[w]} ${h}:00–${h+1}:00\n${P.kind=="week"?"":Z("平均 ","Average ")}${u(v)}"/>`)});
+ for(let h=0;h<24;h+=3)s+=`<text x="${40+h*cw}" y="192">${Z(h+'点',h+':00')}</text>`;
+ return`<div class="scroll"><svg style="min-width:520px" viewBox="0 0 ${W} 196" role="img" aria-label="${Z('一周作息热力图','Usage by weekday and hour')}">${s}</svg></div>${scale()}`}
+function dial(avg){
+ const C=200,r0=92,R=158,max=Math.max(...avg,.01),pk=avg.indexOf(Math.max(...avg));let g='';
+ avg.forEach((v,h)=>{const a=(h+.5)/24*2*Math.PI,p=r=>`${C+r*Math.sin(a)} ${C-r*Math.cos(a)}`.split(' '),l=(r,c)=>{const[x1,y1]=p(r0),[x2,y2]=p(r);return`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}"/>`};
+  g+=`<g ${tip(`${h}:00–${h+1}:00\n${Z('平均','Average')} ${dur(v)}`)}>${l(R,'var(--track)')}${v/max>.01?l(r0+(R-r0)*v/max,h==pk?'var(--c1)':'var(--soft)'):''}</g>`});
+ [[0,'0'],[6,'6'],[12,'12'],[18,'18']].forEach(([h,t])=>{const a=h/24*2*Math.PI;g+=`<text x="${C+184*Math.sin(a)}" y="${C-184*Math.cos(a)+4}" text-anchor="middle">${t}</text>`});
+ return`<svg viewBox="0 0 400 400" role="img" aria-label="${Z('一天中各小时的平均使用时长','Average usage by hour of day')}">${g}<text class="c" x="${C}" y="${C+4}" text-anchor="middle">${pk}:00</text><text x="${C}" y="${C+27}" text-anchor="middle">${Z('最活跃','Busiest hour')}</text></svg>`}
+
+function apps(ds){const m={};ds.forEach(d=>d.a.forEach(([i,o,l,h])=>{const x=m[i]??={i,name:tr(D.apps[i][0]),cat:D.apps[i][1],min:0,opens:0,long:0,days:0,h:Array(24).fill(0),ld:''};x.opens+=o;x.days++;if(l/60>x.long){x.long=l/60;x.ld=d.d}for(let k=0;k<h.length;k+=2){x.h[h[k]]+=h[k+1]/60;x.min+=h[k+1]/60}}));return Object.values(m).sort((a,b)=>b.min-a.min)}
+const diff=(a,b,f=dur)=>Math.abs(a-b)<1?Z('持平','Same'):(a>b?Z('多 ','+'):Z('少 ','−'))+f(Math.abs(a-b)),than=(a,b,f=dur)=>Z(`比${PZ}${diff(a,b,f)}`,Math.abs(a-b)<1?`Same as ${PE}`:`${a>b?'Up':'Down'} ${f(Math.abs(a-b))} from ${PE}`);
+const row=(x,v,max,t,btn,d)=>`<${btn?'button':'div'} class="row${d==null?' s':''}" ${btn?`data-pick="${x.i}" aria-pressed="${st.pick==x.i}"`:tip(`${x.name}${x.cat?'\n'+tr(x.cat):''}`)}><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><span class="b"><span style="width:${v/max*100}%;background:${x.cat?cc(x.cat):'var(--c1)'}"></span></span><span class="t">${t}</span>${d==null?'':`<span class="d">${d}</span>`}</${btn?'button':'div'}>`;
+const legend=o=>`<div class="leg">${o.map(c=>`<span><i style="background:${cc(c)}"></i>${tr(c)}</span>`).join('')}</div>`;
+function catBar(list){const m={};list.forEach(x=>m[x.cat]=(m[x.cat]||0)+x.min);const t=sum(Object.values(m)),o=D.cats.filter(c=>m[c]);
+ return`<div class="stack">${o.map(c=>`<span ${tip(`${tr(c)}\n${dur(m[c])}${CM()}${pct(m[c],t)}%`)} style="flex:${m[c]} 1 0;background:${cc(c)};${c==D.cats[3]?'color:#0b0b0b;':''}${m[c]/t<.07?'padding:0':''}">${m[c]/t<.07?'':pct(m[c],t)+'%'}</span>`).join('')}</div>${legend(o)}`}
+function appPanel(list,old){
+ const v={time:x=>x.min,opens:x=>x.opens,long:x=>x.long}[st.app],f={time:x=>dur(x.min),opens:x=>N(x.opens,'次'),long:x=>dur(x.long)}[st.app],o=[...list].sort((a,b)=>v(b)-v(a)).slice(0,10),was=Object.fromEntries(old.map(x=>[x.i,x]));
+ if(!list.some(x=>x.i==st.pick))st.pick=o[0].i;const p=list.find(x=>x.i==st.pick),max=v(o[0])||1,kv=(a,b)=>`<div><span class="k">${a}</span><b>${b}</b></div>`;
+ const d=x=>!old.length||st.app!='time'?null:was[x.i]?`<span title="${Z(`与${PZ}相比`,`Compared with ${PE}`)}">${diff(x.min,was[x.i].min)}</span>`:Z('新出现','New');
+ return blk('',`<div class="g32"><div class="blk"><div class="hd"><h3>${D.share?Z('分类排行','Categories'):Z('程序排行','Programs')}</h3>${seg('app',[['time',Z('时长','Time')],['opens',Z('切到次数','Switches')],['long',Z('最长连续','Longest')]],st.app)}</div>${o.map(x=>row(x,v(x),max,f(x),1,d(x))).join('')}${table(Z(['名称','分类','时长','切到次数','最长连续','使用天数'],['Name','Category','Time','Switches','Longest','Days']),list.slice(0,40).map(x=>[x.name,tr(x.cat),dur(x.min),n(x.opens),dur(x.long),x.days]))}</div>
+ <div class="blk"><div class="hd" style="min-height:32px"><h3><span class="sw" style="background:${cc(p.cat)}"></span>${esc(p.name)}</h3></div><div class="kv" style="grid-template-columns:1fr 1fr;margin-bottom:24px">${kv(Z('总时长','Total time'),dur(p.min))}${kv(Z('用过','Used on'),N(p.days,'天',p.days==1?'day':'days'))}${kv(Z('切到前台','Switched to'),N(p.opens,'次','times'))}${kv(Z('最长连续','Longest'),dur(p.long))}</div>${columns(p.h.map(x=>x/60),p.h.map((_,h)=>h+''),p.h.map((x,h)=>`${h}:00–${h+1}:00\n${Z('共','Total')} ${dur(x)}`),{every:6,W:360,H:170,color:cc(p.cat)})}</div></div>`)}
+
+// 周报、月报按天，季报按周，年报按月
+function buckets(ds){
+ const r=[],by=Object.fromEntries(ds.map(d=>[d.d,d])),unit=YR&&st.range=='all'?'m':P.kind=='quarter'?'w':'d',a=st.range=='all'?P.from:P.from.slice(0,5)+st.range+'-01';let cur=null;
+ for(let k=a;k<=P.to&&(st.range=='all'||k.slice(5,7)==st.range);k=plus(k,1)){const id=unit=='m'?k.slice(0,7):unit=='w'?plus(k,-wd(k)):k;
+  if(!cur||cur.id!=id)r.push(cur={id,ds:[],label:unit=='m'?Z(+k.slice(5,7)+'月',MO(+k.slice(5,7))):unit=='w'?`${+k.slice(5,7)}/${+k.slice(8)}`:P.kind=='week'?WD[wd(k)]:+k.slice(8)+'',name:unit=='m'?Z(+k.slice(5,7)+' 月',MF[+k.slice(5,7)-1]):unit=='w'?Z(md(k)+'起的一周','The week of '+md(k)):md(k)+' '+WD[wd(k)]});if(by[k])cur.ds.push(by[k])}
+ return{r,unit}}
+function trend(ds){
+ const{r,unit}=buckets(ds),col=st.src=='col',cats=new Set,v=r.map(b=>{if(!col)return act(b.ds)/60;const m={};let k=0;b.ds.forEach(d=>d.a.forEach(([i,,,h])=>{const c=D.apps[i][1];cats.add(c);for(let j=1;j<h.length;j+=2){m[c]=(m[c]||0)+h[j]/3600;k+=h[j]/3600}}));b.m=m;if(!k)return act(b.ds)/60;return D.cats.filter(c=>m[c]).map(c=>[m[c],cc(c)])});
+ const t=r.map(b=>`${b.name}\n${Z('共','Total')} ${dur(act(b.ds))}`+(b.m?D.cats.filter(c=>b.m[c]).map(c=>`\n${tr(c)} ${dur(b.m[c]*60)}`).join(''):'')),o=D.cats.filter(c=>cats.has(c));
+ return blk(Z({d:'每天',w:'每周',m:'每月'}[unit]+'使用小时数','Hours per '+{d:'day',w:'week',m:'month'}[unit]),columns(v,r.map(b=>b.label),t,{H:260,every:unit=='d'&&r.length>16?3:1,tops:r.map(b=>act(b.ds)/60)})+(o.length?legend(o):'')+(o.length?table([Z('时间','Period'),Z('合计','Total'),...o.map(tr)],r.map(b=>[b.name,dur(act(b.ds)),...o.map(c=>dur((b.m[c]||0)*60))])):table([Z('时间','Period'),Z('合计','Total')],r.map(b=>[b.name,dur(act(b.ds))]))))}
+
+function insights(ds,list,old,H){
+ const o=[],t=sum(H)||1,best=ds.reduce((a,b)=>sum(b.act)>sum(a.act)?b:a);
+ if(list?.length){const was=Object.fromEntries(old.map(x=>[x.i,x.min])),ch=old.length?list.map(x=>[x,x.min-(was[x.i]||0)]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0]:null;
+  o.push([Z('用得最多','Most used'),list[0].name,Z(`${dur(list[0].min)}，占 ${pct(list[0].min,t)}%`,`${dur(list[0].min)}, ${pct(list[0].min,t)}% of the time`)]);if(ch&&Math.abs(ch[1])>=30)o.push([Z('变化最大','Biggest change'),ch[0].name,than(ch[1],0)]);
+  const l=list.reduce((a,b)=>b.long>a.long?b:a);o.push([Z('最长专注','Longest focus'),dur(l.long),md(l.ld)+CM()+l.name])}
+ o.push([Z('用得最久的一天','Longest day'),md(best.d),WD[wd(best.d)]+CM()+dur(sum(best.act))]);
+ const night=sum(H.slice(22))+sum(H.slice(0,5)),we=sum(ds.filter(d=>wd(d.d)>4).map(d=>sum(d.act)));if(o.length<4)o.push([Z('深夜使用','Late night'),pct(night,t)+'%',Z('22 点到次日 5 点','10 pm to 5 am')]);if(o.length<4)o.push([Z('周末占比','Weekends'),pct(we,t)+'%',Z('共 ','Total ')+dur(we)]);if(o.length<4)o.push([Z('最活跃时段','Busiest hour'),H.indexOf(Math.max(...H))+Z(' 点',':00'),Z('占全天的 ','')+pct(Math.max(...H),t)+Z('%','% of the day')]);
+ return o.slice(0,4).map(([k,v,s])=>`<div><span>${k}</span><b>${esc(v)}</b><span>${esc(s)}</span></div>`).join('')}
+
+function render(){
+ document.documentElement.dataset.theme=st.theme;$('theme').textContent=st.theme=='dark'?Z('浅色','Light'):Z('深色','Dark');$('print').textContent=Z('打印','Print');$('lang').textContent=Z('English','中文');document.title=PN()+' · '+PT();
+ const ds=days(),col=st.src=='col',old=col&&st.range=='all'?OLD:[],H=Array(24).fill(0);ds.forEach(d=>d.act.forEach((v,i)=>H[i]+=v));
+ const total=sum(H),list=col?apps(ds):null,ol=apps(old),batt=S.batt,useB=!col&&st.range=='all'&&YR&&batt.length,hero=useB?sum(batt.map(b=>b[4])):total,o=[],span=useB?sum(batt.map(b=>b[6])):ds.length;
+ $('title').textContent=(st.range=='all'?PT():Z(`${PY} 年 ${+st.range} 月`,`${MF[+st.range-1]} ${PY}`))+' · '+PN();
+ const a=useB?batt[0][0]:ds[0]?.d,b=useB?(batt.at(-1)[1]>P.to?P.to:batt.at(-1)[1]):ds.at(-1)?.d;$('dates').textContent=a?(a==b?md(a):`${md(a)} – ${md(b)}`)+(P.partial?Z('，尚未结束',', in progress'):''):Z('没有记录','No records');
+ $('hero').innerHTML=hero<60?`${n(hero)}<small>${Z('分钟','min')}</small>`:`${hero<6000?n(hero/60,1):n(hero/60)}<small>${Z('小时','hours')}</small>`;
+ const was=act(old),dt=hero-was;$('lead').innerHTML=ds.length||useB?Z(`${col?'你真正在用电脑的时间':'电脑亮着屏幕的时间'}${was?'，'+than(hero,was):''}。`,`${col?'Time you were actually using the PC':'Time the screen was on'}.${was?' '+than(hero,was)+'.':''}`)+`<br><span>${Z('平均每天 '+dur(hero/Math.max(1,span)),dur(hero/Math.max(1,span))+' a day on average')}${useB?'':Z(`，${ds.length} 天有记录`,`, ${ds.length} days recorded`)}</span>`:Z('换个时间范围看看。','Try another time range.');
+ $('dial').innerHTML=ds.length?dial(H.map(v=>v/ds.length)):'';$('ins').innerHTML=ds.length?insights(ds,list,ol,H):'';$('ins').hidden=!ds.length;
+
+ if(ds.length){
+  const{r,unit}=buckets(ds),top=r.reduce((x,y)=>act(y.ds)>act(x.ds)?y:x),cal=(P.kind=='year'&&st.range=='all')||P.kind=='quarter';
+  o.push(sec(Z(`${unit!='d'?top.name:P.kind=='week'?WD[wd(top.id)]:md(top.id)}用得最多`,`${unit!='d'?top.name:P.kind=='week'?FD[wd(top.id)]:md(top.id)} was the busiest`),'',trend(ds)+(cal?blk(Z('每日时长','Every day'),calendar(ds)):''),col?Z('离开超过 2 分钟不计入','Time away for more than 2 minutes is not counted'):Z('来自系统日志，含人不在的时间','From the event log, including time you were away')));
+  const w=Array(7).fill(0),c=Array(7).fill(0);ds.forEach(d=>{w[wd(d.d)]+=sum(d.act);c[wd(d.d)]++});const wk=sum(w.slice(0,5))/Math.max(1,sum(c.slice(0,5))),en=sum(w.slice(5))/Math.max(1,sum(c.slice(5))),pk=H.indexOf(Math.max(...H));
+  const opt=[['act',Z('时长','Time')],['sw',Z('切换','Switches')],['cl',Z('点击','Clicks')],['m',Z('鼠标','Mouse')],['snd',Z('声音','Sound')]].filter(([k])=>k=='act'||T(ds,k)>0);if(!opt.some(x=>x[0]==st.heat))st.heat='act';
+  o.push(sec(Z(`${pk} 点前后最活跃`,`Busiest around ${pk}:00`),c.slice(0,5).some(Boolean)&&c.slice(5).some(Boolean)?Z(`工作日平均每天 ${dur(wk)}，周末 ${dur(en)}`,`${dur(wk)} on an average weekday, ${dur(en)} at weekends`):'',blk(Z('一周作息','Your week'),heat(ds),col&&opt.length>1?seg('heat',opt,st.heat):'')))}
+ if(col&&list?.length){
+  o.push(sec(D.share?Z(`${esc(list[0].cat)}占去最多时间`,`${esc(tr(list[0].cat))} took the most time`):Z(`${esc(list[0].name)} 陪了你 ${dur(list[0].min)}`,`${dur(list[0].min)} with ${esc(list[0].name)}`),'',blk(Z('时间花在哪','Where the time went'),catBar(list))+appPanel(list,ol)));
+  const sh=field(ds,'sw'),rate=sh.map((v,h)=>H[h]>=Math.max(20,total*.02)?v/H[h]*60:0),ok=rate.map((v,h)=>[v,h]).filter(x=>x[0]>0);
+  if(ok.length>2){const calm=ok.reduce((x,y)=>y[0]<x[0]?y:x),busy=ok.reduce((x,y)=>y[0]>x[0]?y:x);
+   o.push(sec(Z(`${calm[1]} 点前后最专注`,`Most focused around ${calm[1]}:00`),Z(`最易分心 ${busy[1]} 点`,`Most distracted around ${busy[1]}:00`),blk(Z('每小时切换次数','Switches per hour'),columns(rate,rate.map((_,h)=>h+''),rate.map((v,h)=>`${h}:00–${h+1}:00\n${v?Z(`每小时切换 ${n(v,1)} 次`,`${n(v,1)} switches per hour`):Z('数据不足','Not enough data')}`),{every:3}))))}
+ }
+ if(col&&ds.length)extras(o,ds,old,total);
+ if(!col&&YR&&S.programs.length){const Q=S.programs.map((p,i)=>({i,name:tr(p[0]),cat:p[1],opens:p[2],min:p[3]})),v=st.prog=='time'?x=>x.min:x=>x.opens,l=[...Q].sort((x,y)=>v(y)-v(x)).slice(0,12);
+  o.push(sec(Z('常用程序','Most used programs'),Z('装机以来累计','Since Windows was installed'),blk(Z('程序排行','Programs'),l.map(x=>row(x,v(x),v(l[0])||1,st.prog=='time'?dur(x.min):N(x.opens,'次'))).join('')+table(Z(['程序','分类','前台时长','启动次数'],['Program','Category','Foreground time','Launches']),Q.map(x=>[x.name,tr(x.cat),dur(x.min),n(x.opens)])),seg('prog',[['time',Z('前台时长','Time')],['runs',Z('启动次数','Launches')]],st.prog)),Z('只含从桌面、开始菜单或任务栏启动的程序','Only programs started from the desktop, Start menu or taskbar')))}
+ ai(o);device(o);
+ $('app').innerHTML=o.join('')+`<footer>${D.share?Z('分享版','Sharing copy'):Z('含程序名称，分享请用分享版','Includes program names. Use the sharing copy when you send it to someone')}</footer>`}
+
+function extras(o,ds,old,total){
+ const t=f=>T(ds,f),q=f=>T(old,f),f=[],add=(ok,k,v,s)=>ok&&f.push(`<dl class="fact"><dt>${k}</dt><dd><b>${v}</b><span>${esc(s)}</span></dd></dl>`),km=x=>x>=1000?n(x/1000,1)+Z(' 公里',' km'):n(x)+Z(' 米',' m'),vs=(k,u)=>old.length&&q(k)?than(t(k),q(k),x=>N(x,u)):'';
+ const m=t('m'),sc=t('wh')*.026,late=ds.filter(d=>d.late).sort((a,b)=>b.late<a.late?-1:1)[0],gb=x=>x>=1024?n(x/1024,1)+' GB':n(x)+' MB';
+ add(m>1,Z('鼠标移动','Mouse travel'),km(m),m>=400?Z(`绕操场 ${n(m/400,1)} 圈`,`${n(m/400,1)} laps of a running track`):'');add(sc>1,Z('滚轮滚过','Scrolled'),km(sc),sc>=468?Z(`相当于 ${n(sc/468,1)} 座东方明珠`,`${n(sc/330,1)} Eiffel Towers`):'');add(t('cl'),Z('点击','Clicks'),N(t('cl'),'次'),vs('cl','次')||Z(`每分钟 ${n(t('cl')/(total||1),1)} 次`,`${n(t('cl')/(total||1),1)} a minute`));
+ add(t('cp'),Z('复制','Copies'),N(t('cp'),'次'),vs('cp','次')||Z(`每天 ${n(t('cp')/ds.length,1)} 次`,`${n(t('cp')/ds.length,1)} a day`));add(t('snd')>59,Z('有声音的时间','Time with sound'),dur(t('snd')/60),`${Z('平均音量','Average volume')} ${n(t('vol')/(t('snd')||1))}%`);add(t('wat')>59,Z('全屏观看','Watched full screen'),dur(t('wat')/60),'');
+ add(t('mic')>59,Z('麦克风使用中','Microphone in use'),dur(t('mic')/60),t('cam')>59?Z('其中摄像头打开 ','Camera on for ')+dur(t('cam')/60):Z('摄像头没有打开过','Camera never on'));add(t('dn')>1,Z('下载流量','Downloaded'),gb(t('dn')),Z('上传 ','Uploaded ')+gb(t('up')));add(t('scr')>59,Z('使用外接屏','On an external display'),pct(t('scr')/60,total)+'%',dur(t('scr')/60));
+ add(sum(ds.map(d=>d.un)),Z('解锁','Unlocks'),N(sum(ds.map(d=>d.un)),'次'),Z(`每天 ${n(sum(ds.map(d=>d.un))/ds.length,1)} 次`,`${n(sum(ds.map(d=>d.un))/ds.length,1)} a day`));add(late,Z('最晚一次','Latest night'),Z('凌晨 ','')+(late?.late||''),late?md(late.d):'');add(t('usb'),Z('插入 U 盘','USB drives plugged in'),N(t('usb'),'次'),Z('含移动硬盘','Including external disks'));
+ if(f.length)o.push(sec(m>=1000?Z(`鼠标跑了 ${km(m)}`,`Your mouse travelled ${km(m)}`):Z('手上的动静','Mouse and more'),'',`<div class="facts">${f.join('')}</div>`,Z('距离为估算值','Distances are estimates')));
+ const ld=field(ds,'ld'),cpu=field(ds,'cpu').map((v,h)=>ld[h]>300?v/ld[h]:0);if(sum(ld)>1800)o.push(sec(Z('处理器平均占用 ','CPU averaged ')+n(t('cpu')/sum(ld))+'%',Z('内存平均占用 ','Memory averaged ')+n(t('mem')/sum(ld))+'%',blk(Z('各时段处理器占用（%）','CPU load by hour (%)'),columns(cpu,cpu.map((_,h)=>h+''),cpu.map((v,h)=>`${h}:00–${h+1}:00\n${v?Z('平均 ','Average ')+n(v,1)+'%':Z('数据不足','Not enough data')}`),{every:3,H:200,fmt:x=>n(x)+'%'}))))}
+
+function ai(o){
+ const A=D.ai;if(!A)return;const R=A.rows.filter(r=>st.range=='all'||r[0].slice(5,7)==st.range),t=i=>sum(R.map(r=>r[i])),tok=t(9),rd=t(3);if(!rd&&!tok){return}
+ const m=st.aim=='tok'&&tok?9:3,unit=m==9?Z(' Token',' tokens'):Z(' 轮',' turns'),by={},md2={},H=Array(24).fill(0);R.forEach(r=>{const x=by[r[1]]??=[0,0,0,0,0,0,0];[3,4,5,6,7,8,9].forEach((c,k)=>x[k]+=r[c]);if(r[2])md2[r[2]]=(md2[r[2]]||0)+r[9];for(let k=0;k<r[10].length;k+=2)H[r[10][k]]+=r[10][k+1]});
+ const ds=[...new Set(R.map(r=>r[0]))].map(d=>({d,act:[]})),{r:B,unit:u}=buckets(ds),val=B.map(b=>{const s=new Set(b.ds.map(d=>d.d));return sum(R.filter(r=>s.has(r[0])).map(r=>r[m]))}),k=m==9?Z(1e4,1e6):1;
+ const T2=Object.entries(by).map(([i,x])=>({i,name:tr(A.tools[i][0]),v:m==9?x[6]:x[0],x})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v),M=Object.entries(md2).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,8),read=t(7),known=t(5)+t(6)+t(7)+t(8),pv=st.range=='all'?A.prev:[0,0],kv=(a,b,c)=>`<dl class="fact"><dt>${a}</dt><dd><b>${b}</b><span>${c||''}</span></dd></dl>`,cmp=(a,b,s)=>b?than(a,b,x=>big(x)+s):'';
+ o.push(sec(tok?Z(`AI 处理了 ${big(tok)} Token`,`AI went through ${big(tok)} tokens`):Z(`和 AI 聊了 ${n(rd)} 轮`,`${n(rd)} turns with AI`),A.count?N(A.count,'个 AI 工具','AI tools'):'',`<div class="facts">${kv(Z('对话','Turns'),N(rd,'轮'),cmp(rd,pv[0],Z(' 轮','')))}${kv(Z('会话','Sessions'),N(t(4),'个'),Z(`平均 ${n(rd/(t(4)||1),1)} 轮`,`${n(rd/(t(4)||1),1)} turns each`))}${kv(Z('活跃','Active'),N(ds.length,'天','days'),rd?Z(`最常在 ${H.indexOf(Math.max(...H))} 点`,`Mostly around ${H.indexOf(Math.max(...H))}:00`):'')}${tok&&pv[1]?kv(Z('Token','Tokens'),big(tok),cmp(tok,pv[1],'')):''}${t(6)?kv(Z('AI 写出','Written by AI'),big(t(6)),Z('Token','tokens')):''}${known&&read?kv(Z('缓存命中','Cache hits'),pct(read,known)+'%'):''}</div>
+ <div class="blk"></div>${blk(Z({d:'每天',w:'每周',m:'每月'}[u]+(m==9?' Token（万）':'对话轮次'),(m==9?'Tokens (millions) per ':'Turns per ')+{d:'day',w:'week',m:'month'}[u]),columns(val.map(v=>v/k),B.map(b=>b.label),B.map((b,i)=>`${b.name}\n${big(val[i])}${unit}`),{every:u=='d'&&B.length>16?3:1,H:220,fmt:x=>big(x*k)}),tok&&rd?seg('aim',[['tok',Z('Token','Tokens')],['rnd',Z('轮次','Turns')]],m==9?'tok':'rnd'):'')}
+ <div class="blk ${M.length?'g2':''}">${blk(Z('工具','Tools'),T2.map(x=>row({name:x.name},x.v,T2[0].v,big(x.v))).join(''))}${M.length?blk(Z('模型','Models'),M.map(([a,b])=>row({name:a},b,M[0][1],big(b))).join('')):''}</div>
+ ${table(Z(['工具','对话','会话','输入','输出','缓存读取','缓存写入','Token','前台时长'],['Tool','Turns','Sessions','Input','Output','Cache read','Cache write','Tokens','Foreground time']),Object.entries(by).sort((a,b)=>b[1][6]-a[1][6]||b[1][0]-a[1][0]).map(([i,x])=>[tr(A.tools[i][0]),n(x[0]),n(x[1]),...[2,3,4,5].map(j=>x[j]?big(x[j]):'—'),x[6]?big(x[6]):'—',A.tools[i][3]>=1&&st.range=='all'?dur(A.tools[i][3]):'—']))}`,Z('来自各工具的本地记录，部分工具不提供 Token 数量。Codex 的用量按轮次分摊到每天','From the local records of each tool. Some do not provide token counts. Codex totals are spread over days by turns')))}
+
+function device(o){
+ const b=S.batt,kv=(k,v)=>`<div><span class="k">${k}</span><b>${v}</b></div>`,inst=Object.entries(S.installs);
+ if(b.length>3&&(YR||P.kind=='quarter')){const pts=b.filter(x=>x[2]&&x[3]).map(x=>[x[1]>P.to?P.to:x[1],x[2]/x[3]*100]),e=pts.at(-1),dm={},dd={};b.forEach(x=>{const k=Math.max(1,Math.round(x[6]));for(let i=0;i<k;i++){const t=plus(x[0],i).slice(0,7);dm[t]=(dm[t]||0)+x[4]/k/60;dd[t]=(dd[t]||0)+x[6]/k}});const mk=Object.keys(dm).filter(k=>k<=P.to).sort();let line='<p class="k">'+Z('记录不足','Not enough records')+'</p>';
+  if(pts.length>1){const W=390,H=210,L=42,ys=pts.map(p=>p[1]),hi=Math.max(100,Math.ceil(Math.max(...ys))),lo=hi-2*Math.ceil((hi-Math.min(...ys)+.5)/2),t=p=>+at(p),t0=t(pts[0][0]),t1=t(e[0]),X=p=>L+(W-L-10)*(t(p)-t0)/(t1-t0||1),Y=v=>16+(H-44)*(hi-v)/(hi-lo);
+   line=`<svg viewBox="0 0 ${W} ${H}">${[lo,(lo+hi)/2,hi].map(v=>`<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v}%</text>`).join('')}<path d="M${pts.map(p=>X(p[0])+' '+Y(p[1])).join('L')}" fill="none" stroke="var(--c1)" stroke-width="2" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="8" fill="transparent" ${tip(`${md(p[0])}\n${Z(`设计容量的 ${n(p[1],1)}%`,`${n(p[1],1)}% of design capacity`)}`)}/>`).join('')}<circle cx="${X(e[0])}" cy="${Y(e[1])}" r="5" fill="var(--c1)" stroke="var(--card)" stroke-width="2" pointer-events="none"/><text x="${L}" y="${H-5}">${md(pts[0][0])}</text><text x="${W}" y="${H-5}" text-anchor="end">${md(e[0])}</text></svg>`}
+  o.push(sec(e?Z('电池健康度 ','Battery health ')+n(e[1],1)+'%':Z('电池','Battery'),Z(md(b[0][0])+'起','Since '+md(b[0][0])),`<div class="g2">${blk(Z('最大容量','Maximum capacity'),line)}${blk(Z('每天亮屏小时数','Screen-on hours per day'),columns(mk.map(k=>dm[k]/dd[k]),mk.map(k=>Z(+k.slice(5)+'月',MO(+k.slice(5)))),mk.map(k=>Z(`${+k.slice(5)} 月\n平均每天 `,`${MF[+k.slice(5)-1]}\nPer day: `)+dur(dm[k]/dd[k]*60)),{W:390,H:210}))}</div>`))}
+ if(S.downloads||S.shots){const mx=Math.max(1,...S.types.map(x=>x[1]));o.push(sec(Z(`新增 ${n(S.downloads)} 个下载`,`${n(S.downloads)} new downloads`),'',`<div class="g2"><div class="blk kv" style="grid-template-columns:1fr 1fr;align-content:start">${kv(Z('下载文件','Downloaded files'),N(S.downloads,'个'))}${kv(Z('占用空间','Size'),n(S.downloadGb,1)+' GB')}${kv(Z('截图','Screenshots'),N(S.shots,'张'))}</div>${blk(Z('下载类型','File types'),S.types.filter(x=>x[1]).map(([k,v])=>row({name:tr(k)},v,mx,N(v,'个'))).join(''))}</div>`,Z('只统计仍在文件夹里的文件','Only counts files still in the folders')))}
+ if(!S.powerFrom&&!S.crashFrom&&!S.installCount)return;const cm=Math.max(1,...S.crashBy.map(x=>x[1])),A=[];
+ if(YR&&inst.length){const im=Array(12).fill(0);inst.forEach(([d,v])=>im[+d.slice(5,7)-1]+=v);A.push(blk(Z('每月新装软件','New software per month'),columns(im,im.map((_,i)=>i+1+''),im.map((v,i)=>Z(`${i+1} 月\n新装 ${v} 个`,`${MF[i]}\n${v} installed`)),{W:390,H:210,fmt:n})))}
+ if(S.crashBy.length)A.push(blk(Z('最常出错的程序','Programs that failed most'),S.crashBy.map(([k,v])=>row({name:tr(k)},v,cm,N(v,'次'))).join('')));
+ const late=[S.powerFrom>P.from&&Z(`开关机记录从 ${md(S.powerFrom)}起`,`Power events since ${md(S.powerFrom)}`),S.crashFrom>P.from&&Z(`程序错误从 ${md(S.crashFrom)}起`,`program errors since ${md(S.crashFrom)}`)].filter(Boolean).join(CM());
+ o.push(sec(S.dirty?Z(`意外断电或死机 ${S.dirty} 次`,S.dirty+(S.dirty==1?' unexpected shutdown':' unexpected shutdowns')):Z('系统运行平稳','No unexpected shutdowns'),late,`<div class="blk kv">${kv(Z('开机','Startups'),N(S.boots,'次'))}${kv(Z('进入待机','Standbys'),N(S.standbys,'次'))}${kv(Z('崩溃 / 卡死','Crashes / hangs'),n(S.crashes)+' / '+n(S.hangs))}${kv(Z('更新安装','Updates'),N(S.updates,'个'))}${kv(Z('新装软件','New software'),N(S.installCount,'个'))}${kv(Z('系统','System'),esc(S.os||'—'))}${kv(Z('装机日期','Installed on'),S.installed||'—')}${S.ram?kv(Z('内存','Memory'),S.ram+' GB'):''}</div>${S.cpu?`<p class="k" style="margin:22px 0 0">${esc(tr(S.cpu))}</p>`:''}${A.length?`<div class="blk ${A.length>1?'g2':''}">${A.join('')}</div>`:''}`))}
+
+function controls(){const ms=[...new Set(all().map(d=>d.d.slice(5,7)))].sort();if(st.range!='all'&&!ms.includes(st.range))st.range='all';
+ $('range').hidden=!YR||ms.length<2;$('range').innerHTML=`<option value="all">${Z('全年','Full year')}</option>`+ms.map(m=>`<option value="${m}"${m==st.range?' selected':''}>${Z(+m+' 月',MF[+m-1])}</option>`).join('');
+ $('src').hidden=!(COL.length&&LOG.length);$('src').innerHTML=[['col',Z('使用记录','Usage')],['log',Z('系统日志','Event log')]].map(([v,l])=>`<button data-v="${v}" aria-pressed="${v==st.src}">${l}</button>`).join('')}
+$('range').onchange=e=>{st.range=e.target.value;render()};
+$('src').onclick=e=>{const b=e.target.closest('button');if(b){st.src=b.dataset.v;controls();render()}};
+$('theme').onclick=()=>{st.theme=st.theme=='dark'?'light':'dark';try{localStorage.setItem('winrecap-theme',st.theme)}catch{}render()};$('print').onclick=()=>print();$('lang').onclick=()=>{try{localStorage.setItem('winrecap-lang',EN?'zh':'en')}catch{}speak(!EN)};
+$('app').addEventListener('click',e=>{const s=e.target.closest('[data-seg] button'),p=e.target.closest('[data-pick]');let q;
+ if(s){const k=s.parentElement.dataset.seg;st[k]=s.dataset.v;q=`[data-seg=${k}] [data-v=${s.dataset.v}]`}else if(p){st.pick=+p.dataset.pick;q=`[data-pick="${st.pick}"]`}else return;
+ const y=scrollY;render();scrollTo(0,y);document.querySelector(q)?.focus({preventScroll:true})});
+const box=$('tip');function show(el,x,y){box.textContent=el.dataset.tip;box.style.display='block';const r=box.getBoundingClientRect();box.style.left=Math.max(8,Math.min(x+12,innerWidth-r.width-8))+'px';box.style.top=(y+16+r.height>innerHeight?y-r.height-10:y+16)+'px'}
+const hide=()=>box.style.display='none';addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-tip]');t?show(t,e.clientX,e.clientY):hide()});addEventListener('scroll',hide,{passive:true});
+addEventListener('focusin',e=>{const t=e.target.closest?.('[data-tip]');if(t?.matches(':focus-visible')){const r=t.getBoundingClientRect();show(t,r.left+r.width/2,r.top+r.height/2)}});addEventListener('focusout',hide);
+const host=window.chrome&&chrome.webview;
+if(host){const say=m=>host.postMessage(m),bar=document.querySelector('.top');document.documentElement.classList.add('app');$('win').hidden=false;const sh=document.querySelector('[data-win=share]');sh.classList.toggle('on',D.share);
+ $('win').onclick=e=>{const b=e.target.closest('[data-win]');if(b)say(b.dataset.win)};bar.addEventListener('mousedown',e=>{if(e.button==0&&!e.target.closest('button,select')){if(e.detail==2)say('max');else say('drag')}});
+ addEventListener('scroll',()=>document.documentElement.classList.toggle('moved',scrollY>4),{passive:true});new MutationObserver(()=>say(st.theme)).observe(document.documentElement,{attributeFilter:['data-theme']})}
+function speak(en){EN=en;document.documentElement.lang=Z('zh-CN','en');WD=Z(['周一','周二','周三','周四','周五','周六','周日'],['Mon','Tue','Wed','Thu','Fri','Sat','Sun']);FD=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+ document.querySelectorAll('[data-en]').forEach(e=>{e.dataset.zh??=e.getAttribute('aria-label');const t=Z(e.dataset.zh,e.dataset.en);e.setAttribute('aria-label',t);if(e.title)e.title=t});controls();render()}
+// 地址里的 #en 或 #zh 优先，其次是上次的选择，最后是生成报告时的语言
+let want=location.hash.slice(1);if(want!='en'&&want!='zh'){want=D.lang;try{want=localStorage.getItem('winrecap-lang')||want}catch{}}speak(want=='en');
+</script>
+</body>
+</html>

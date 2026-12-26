@@ -1,0 +1,81 @@
+# WinRecap
+
+[简体中文](README.md) | English
+
+WinRecap records how you use your Windows PC, so you can look back on a week, a month or a whole year of it. It tracks how long each program is in the foreground and writes an HTML report at the end of every week, month, quarter and year. It can also read the session records that Claude Code, Codex, Cursor and similar tools keep on your disk, and count conversation turns and tokens.
+
+It is written in C# with no third-party dependencies. The installer is only 0.6 MB and the background process uses about 35 MB of memory. All data is recorded and processed on your PC. The app and its reports come in English and Chinese.
+
+![First screen of a yearly report](docs/en/ui/report.png)
+
+The screenshots use sample data. [docs/demo](docs/demo) has one weekly, monthly, quarterly and yearly report each. Download them and open them in a browser.
+
+## Install
+
+You need 64-bit Windows 10 or 11 and .NET Framework 4.8, which ships with Windows 10 1903 and later. Download `WinRecapSetup.exe` from [Releases](../../releases/latest), or run the portable `WinRecap.exe` directly. Neither needs administrator rights.
+
+The release page has a `SHA256SUMS.txt` to check your download against. Uninstalling keeps your data by default, or moves it to the Recycle Bin if you ask it to.
+
+## Usage
+
+WinRecap lives in the system tray. Left-click opens the main window, right-click lets you pause recording. The button at the bottom left switches between English and Chinese, and reports you already have switch too.
+
+![Main window](docs/en/ui/overview.png)
+
+Reports are written at 9 am after the period ends, so the weekly one arrives on Monday. A notification then pops up in the bottom right corner, or waits if the PC is locked or something is full screen.
+
+Each report comes as two files: the full version, and one for sharing with program names, AI tool names, model names and hardware models removed.
+
+Data is stored in `WinRecap` under your user folder. Two files there are meant to be edited by hand. `categories.txt` corrects program categories, one per line, such as `myapp.exe=Office`. Programs listed in `hidden.txt` are merged into a single "hidden" entry, in past records too.
+
+You can also generate the report for any period from the command line:
+
+```console
+> WinRecap.exe report --period week --date 2026-12-20
+Recorded data: 7 days, event log: 7 days, battery entries: 1
+Report written to: C:\Users\me\WinRecap\Reports\Weekly_2026-W51.html
+```
+
+`WinRecap.exe demo --home <folder>` creates a set of sample data, in case you want to try it before recording anything of your own. `WinRecap.exe help` lists the other commands.
+
+## How data is collected
+
+Once a second the collector checks which program owns the foreground window and adds the time to the current hour. Counting stops after 2 minutes without keyboard or mouse input, or 3 hours when a video or game is full screen. No minute-by-minute timeline is kept, so the data cannot show what you were doing at a given moment.
+
+Each day becomes one TSV file:
+
+```
+H   14          3252.78   220.79   54   641   …
+A   code.exe    Visual Studio Code   61   756.9   0,0,0,0,0,0,0,79.23,491.67,…
+```
+
+The first line is the total for 2 pm: 3252 seconds active, 220 idle, 54 program switches, 641 clicks. The second is VS Code: brought to the front 61 times, 757 seconds at the longest stretch, then the seconds for each of the 24 hours.
+
+Besides usage time, WinRecap records mouse clicks and distance, the number of copies, time with sound playing, total network traffic, and CPU and memory load. Each can be turned off. Microphone and camera time and the number of downloads and screenshots are off by default.
+
+For the time before you installed it, reports fill in what they can from the Windows event log and battery report. The event log usually goes back a few weeks to a few months. It measures how long the screen was on, which is more than the time you actually used the PC, so reports list the two separately.
+
+## AI usage
+
+![AI page](docs/en/ui/ai.png)
+
+WinRecap recognises 54 AI tools. Claude Code, Qoder, Codex, Cursor, OpenCode, Gemini CLI and LM Studio keep local records it can read to count turns. For the rest it only has foreground time. Cursor and LM Studio have no token data. Codex only has a total per session, which is spread over the days by turns.
+
+Some tools clean up old sessions, so WinRecap saves its totals every 6 hours. Every tool counts tokens its own way, so the sum is only good for spotting trends.
+
+## Privacy
+
+WinRecap does not record keyboard input (including the number of key presses), window titles, URLs, document names, clipboard contents, the screen or audio. AI session files contain your conversations. WinRecap only reads fields such as time, model and tokens, and never writes the text to its own data.
+
+Note that:
+
+- Only you, the system and administrators can access the data folder, but the files are not encrypted. Other programs running under your account can read them.
+- The report window uses the WebView2 that comes with the system. Report pages may not load external resources, and the launch options turn off the proxy and name resolution.
+
+## Build
+
+```powershell
+.\build.bat
+```
+
+WinRecap is released under the [MIT License](LICENSE).

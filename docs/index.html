@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WinRecap - 你的 Windows 使用报告</title>
+<meta name="description" content="自动记录 Windows 设备使用情况，生成周报、月报、季报和年报。免费开源，数据全程本地化处理。">
+<link rel="alternate" hreflang="en" href="en/"><link rel="alternate" hreflang="zh-CN" href="./">
+<meta property="og:title" content="WinRecap"><meta property="og:description" content="你的 Windows 使用报告"><meta property="og:image" content="og.png">
+<link rel="icon" href="favicon.ico">
+<style>
+:root{color-scheme:light;--bg:#fff;--alt:#f4f5f7;--ink:#17191d;--ink2:#5f6672;--line:#e3e6ea;--a:#257de0;--soft:#9dc8f7;--track:#e7eaee}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#16181c;--alt:#1e2025;--ink:#f0f1f3;--ink2:#a3a8b2;--line:#30333a;--a:#338ced;--soft:#1b64be;--track:#2a2d34}}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}:focus-visible{outline:2px solid var(--a);outline-offset:4px;border-radius:6px}
+h1,h2{font-family:"Segoe UI Variable Display","Segoe UI","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-weight:600;letter-spacing:-.015em;margin:0;text-wrap:balance}h3{font-size:18px;font-weight:600;margin:0}
+.w{max-width:1160px;margin:auto;padding-inline:clamp(20px,4vw,48px)}
+nav{position:sticky;top:0;z-index:9;background:var(--bg)}nav .w{display:flex;align-items:center;gap:28px;height:64px;font-size:15px}nav .m{display:flex;gap:10px;align-items:center;font-weight:600;font-size:17px;margin-right:auto}nav a:not(.m){color:var(--ink2)}nav a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--a);color:#fff;font-weight:600;border-radius:9px;padding:0 26px;height:48px;transition:filter .15s}.btn:hover{filter:brightness(1.08)}.plain{background:var(--track);color:var(--ink)}.acts{display:flex;flex-wrap:wrap;gap:12px}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:40px;padding-block:48px 88px}.hero>*{min-width:0}
+h1{font-size:clamp(30px,3.6vw,47px);line-height:1.25}.lead{font-size:19px;color:var(--ink2);margin:22px 0 34px;max-width:25em}.meta{color:var(--ink2);font-size:14px;margin-top:16px}
+#dial{width:100%;max-width:480px;margin:auto;display:block;aspect-ratio:1;touch-action:pan-y}
+section{padding-block:clamp(64px,8vw,104px)}.alt{background:var(--alt)}h2{font-size:clamp(27px,3.2vw,40px);line-height:1.3}.sub{color:var(--ink2);font-size:18px;margin:14px 0 0;max-width:36em}.sub,.lead{text-wrap:pretty}
+.stage{perspective:1800px;margin-top:48px}.stage picture{display:block;transform:rotateX(var(--rx,26deg)) scale(var(--sc,.9));transform-origin:50% 0;will-change:transform}
+img{display:block;width:100%;height:auto}.shot{border-radius:12px;box-shadow:0 0 0 1px var(--line),0 40px 90px -30px rgba(10,30,70,.35)}
+.tabs{display:inline-flex;background:var(--alt);border-radius:10px;padding:4px;margin:32px 0 20px}.tabs button{font:inherit;font-size:15px;border:0;background:none;color:var(--ink2);padding:6px 20px;border-radius:7px;cursor:pointer}.tabs button[aria-pressed=true]{background:var(--a);color:#fff;font-weight:600}
+iframe{width:100%;height:min(760px,82vh);border:0;border-radius:12px;display:block;background:var(--bg);box-shadow:0 0 0 1px var(--line)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:56px clamp(32px,6vw,72px);margin-top:48px}.charts>*{min-width:0}.charts>:first-child{grid-column:1/-1}figure{margin:0}figcaption{border-top:1px solid var(--line);padding-top:16px;margin-bottom:22px}figcaption p,.faq p{color:var(--ink2);margin:4px 0 0}
+.two{display:grid;grid-template-columns:1fr 1.35fr;gap:clamp(36px,6vw,80px);align-items:center}.two>*{min-width:0}
+.toast{max-width:440px;margin:auto;order:-1}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,72px);margin-top:44px}.cols h3{margin-bottom:10px}.cols ul{list-style:none;margin:0;padding:0}.cols li{padding:12px 0;border-top:1px solid var(--line)}.no li{color:var(--ink2)}
+video{width:100%;border-radius:12px;display:block;background:#000;margin-top:40px}
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:40px clamp(32px,6vw,72px);margin-top:44px}.get{display:flex;align-items:center;justify-content:space-between;gap:32px;flex-wrap:wrap}
+footer{border-top:1px solid var(--line);color:var(--ink2);font-size:14px}footer .w{display:flex;justify-content:space-between;gap:16px;padding-block:28px;flex-wrap:wrap}
+@media(max-width:860px){.hero{grid-template-columns:1fr;padding-block:16px 56px}#dial{max-width:320px;order:-1}.two,.cols,.charts,.faq{grid-template-columns:1fr}.toast{order:0}nav a:not(.m,.lang){display:none}iframe{height:620px}.faq{gap:28px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.stage picture{transform:none}}
+</style>
+</head>
+<body>
+<nav><div class="w"><a class="m" href="#"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><path d="M25.7 19.5A10.3 10.3 0 1 1 24 9.4" fill="none" stroke="var(--a)" stroke-width="4.6" stroke-linecap="round"/><circle cx="16" cy="16" r="3.2" fill="var(--a)"/></svg>WinRecap</a><a href="#report">报告</a><a href="#ai">AI 用量</a><a href="#privacy">隐私</a><a href="#faq">常见问题</a><a data-repo href="#">GitHub</a><a class="lang" href="en/" lang="en">English</a></div></nav>
+<main>
+<div class="w hero"><div><h1>WinRecap<br>你的 Windows 使用报告</h1><p class="lead">自动记录设备使用情况，每周、每月、每季度、每年生成一份报告，方便各位大佬随时 review。</p><div class="acts"><a class="btn" data-download href="#download">立即下载</a><a class="btn plain" data-repo href="#">查看源码</a></div><div class="meta">免费开源，支持 Windows 10 / 11，安装包仅 0.6 MB</div></div><canvas id="dial" role="img" aria-label="24 小时刻度盘，刻度越长表示那个小时用得越多"></canvas></div>
+
+<section class="alt"><div class="w"><h2>自动记录设备使用数据</h2><p class="sub">今天用了多久，时间花在哪些程序上，打开就能看到。平时常驻托盘，不用手动计时。</p><div class="stage" id="stage"><picture><source srcset="ui/overview-dark.webp" media="(prefers-color-scheme:dark)"><img class="shot" loading="lazy" src="ui/overview.webp" width="1470" height="1020" alt="WinRecap 概览页，显示今天的使用时长和常用程序"></picture></div></div></section>
+
+<section id="report"><div class="w"><h2>周报、月报、季报、年报，到点自动生成</h2><p class="sub">设备使用情况，一手掌握。下面是示例报告，可以直接翻看。</p><div class="tabs" role="group" aria-label="报告周期"><button data-r="周报_2026-W47" aria-pressed="false">周报</button><button data-r="月报_2026-11" aria-pressed="false">月报</button><button data-r="季报_2026-Q4" aria-pressed="false">季报</button><button data-r="年报_2026" aria-pressed="true">年报</button></div><iframe id="frame" title="示例报告" loading="lazy" src="demo/年报_2026.html#zh"></iframe></div></section>
+
+<section class="alt"><div class="w"><h2>作息、专注、习惯，一眼洞悉</h2><div class="charts"><figure><figcaption><h3>每日时长</h3><p>每一格是一天。哪段时间在赶工，哪几天在休息，一看便知。</p></figcaption><picture><source srcset="ui/calendar-dark.webp" media="(prefers-color-scheme:dark)"><img loading="lazy" src="ui/calendar.webp" width="1588" height="352" alt="全年每天的使用时长"></picture></figure><figure><figcaption><h3>一周作息</h3><p>周一到周日，一般几点开始用电脑，几点停下来。</p></figcaption><picture><source srcset="ui/rhythm-dark.webp" media="(prefers-color-scheme:dark)"><img loading="lazy" src="ui/rhythm.webp" width="1216" height="504" alt="一周七天各小时的使用时长"></picture></figure><figure><figcaption><h3>专注时段</h3><p>每小时切换了多少次程序，次数越少越专注。</p></figcaption><picture><source srcset="ui/focus-dark.webp" media="(prefers-color-scheme:dark)"><img loading="lazy" src="ui/focus.webp" width="1216" height="386" alt="每小时切换程序的次数"></picture></figure></div></div></section>
+
+<section id="ai"><div class="w two"><div><h2>系统 AI 用量，一站式统计</h2><p class="sub">自动找出电脑里的 AI 工具，目前支持识别 54 种。Claude Code、Codex、Gemini CLI 等可以看到对话轮次、Token 和常用模型。</p></div><picture><source srcset="ui/ai-dark.webp" media="(prefers-color-scheme:dark)"><img class="shot" loading="lazy" src="ui/ai.webp" width="1470" height="1020" alt="AI 页，按工具列出 Token 和对话轮次"></picture></div></section>
+
+<section class="alt"><div class="w two"><div><h2>报告好了，及时提醒</h2><p class="sub">提醒时间由你设置，默认上午 9 点。锁屏或全屏时会自动推迟，不打断手头的事。</p></div><picture class="toast"><source srcset="ui/toast-dark.webp" media="(prefers-color-scheme:dark)"><img loading="lazy" src="ui/toast.webp" width="612" height="267" alt="右下角弹窗：周报好了，查看或稍后"></picture></div></section>
+
+<section id="privacy"><div class="w"><h2>数据全程本地化处理</h2><p class="sub">不用注册账号，记录也不会上传。除了使用时长，其他项目都可以单独关闭。</p><div class="cols"><div><h3>会记录</h3><ul><li>程序名称和使用时长</li><li>点击、滚动和复制的次数</li><li>声音时长、网络流量、CPU 和内存占用</li><li>AI 工具的对话轮次、Token 和模型</li></ul></div><div class="no"><h3>不会记录</h3><ul><li>键盘输入</li><li>窗口标题、网址和文件名</li><li>复制的内容和 AI 对话内容</li><li>屏幕画面和录音</li></ul></div></div></div></section>
+
+<section class="alt" id="film" hidden><div class="w"><h2>一分钟了解 WinRecap</h2><video controls preload="none" playsinline poster="media/poster.jpg" src="media/winrecap.mp4"></video></div></section>
+
+<section id="faq"><div class="w"><h2>常见问题</h2><div class="faq"><div><h3>会拖慢电脑吗？</h3><p>后台占用约 35 MB 内存，CPU 约为单核的 0.3%。</p></div><div><h3>怎么判断我在用电脑？</h3><p>键盘和鼠标 2 分钟没有动作就停止计时。全屏看视频或玩游戏时，放宽到 3 小时。</p></div><div><h3>能看到安装之前的数据吗？</h3><p>能看到一部分。Windows 自己留有系统日志和电池报告，一般可以往前补几周到几个月。</p></div><div><h3>为什么有的 AI 工具没有 Token？</h3><p>有的工具不在本地保存 Token，比如 Cursor，这时只统计对话轮次或使用时长。</p></div><div><h3>数据存在哪里？</h3><p>在用户目录的 WinRecap 文件夹里，每天一个文件。文件没有加密，用你的账户运行的其他程序可以读到。</p></div><div><h3>可以把报告发给别人吗？</h3><p>可以。每份报告都附带一个分享版，已经去掉程序名、AI 工具名、模型名和硬件型号。</p></div></div></div></section>
+
+<section class="alt" id="download"><div class="w get"><div><h2>下载 WinRecap</h2><p class="sub">支持 64 位 Windows 10 / 11，不需要管理员权限。</p></div><div class="acts"><a class="btn" data-download href="#download">安装版</a><a class="btn plain" data-portable href="#download">免安装版</a></div></div></section>
+</main>
+<footer><div class="w"><span>WinRecap，MIT 许可证</span><a data-repo href="#">GitHub</a></div></footer>
+<script>
+// 部署在 用户名.github.io/仓库名 时，自动得出仓库和下载地址
+const host=location.hostname.match(/^([^.]+)\.github\.io$/),name=location.pathname.split('/')[1],repo=host?`https://github.com/${host[1]}/${name||host[1]+'.github.io'}`:'';
+if(repo){document.querySelectorAll('[data-repo]').forEach(a=>a.href=repo);document.querySelectorAll('[data-download]').forEach(a=>a.href=repo+'/releases/latest/download/WinRecapSetup.exe');document.querySelectorAll('[data-portable]').forEach(a=>a.href=repo+'/releases/latest/download/WinRecap.exe')}
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x==b));document.getElementById('frame').src='demo/'+encodeURIComponent(b.dataset.r)+'.html#zh'};
+const stage=document.getElementById('stage');if(!still)addEventListener('scroll',()=>{const r=stage.getBoundingClientRect(),k=Math.min(1,Math.max(0,1-(r.top-innerHeight*.18)/(innerHeight*.75)));stage.style.setProperty('--rx',(1-k)*26+'deg');stage.style.setProperty('--sc',.9+.1*k)},{passive:true});
+fetch('media/poster.jpg',{method:'HEAD'}).then(r=>{if(r.ok)document.getElementById('film').hidden=false}).catch(()=>{});
+
+// 立体刻度盘
+const c=document.getElementById('dial'),g=c.getContext('2d'),V=[8,3,0,0,0,0,0,6,18,38,46,40,20,24,42,48,44,34,18,28,44,52,40,22],M=Math.max(...V),pk=V.indexOf(M);let tx=.5,ty=-.35,x=.5,y=-.35,t0=0;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function draw(now){t0=t0||now;const k=still?1:Math.min(1,(now-t0)/1600),grow=1-Math.pow(1-k,4),s=c.clientWidth*devicePixelRatio;if(c.width!=Math.round(s))c.width=c.height=Math.round(s);x+=(tx-x)*.06;y+=(ty-y)*.06;const idle=still?0:Math.sin(now/3200)*.05;
+ const a=y+idle,b=x*.9+idle,P=(X,Y,Z)=>{let X1=X*Math.cos(b)+Z*Math.sin(b),Z1=-X*Math.sin(b)+Z*Math.cos(b),Y1=Y*Math.cos(a)-Z1*Math.sin(a);Z1=Y*Math.sin(a)+Z1*Math.cos(a);const f=3.4/(3.4+Z1);return[s/2+X1*f*s*.46,s/2+Y1*f*s*.46,f,Z1]};
+ g.clearRect(0,0,s,s);g.lineCap='round';const L=[];
+ for(let h=0;h<24;h++){const t=(h+.5)/24*2*Math.PI,at=(r,z)=>P(Math.sin(t)*r,-Math.cos(t)*r,z),v=V[h]/M*grow;L.push([at(.55,0),at(.95,0),css('--track')]);if(v>.01)L.push([at(.55,-.1),at(.55+.4*v,-.1),h==pk?css('--a'):css('--soft')])}
+ L.sort((p,q)=>q[0][3]+q[1][3]-p[0][3]-p[1][3]);for(const[p,q,col]of L){g.strokeStyle=col;g.lineWidth=s*.032*(p[2]+q[2])/2;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()}
+ const o=P(0,0,0);g.textAlign='center';g.fillStyle=css('--ink');g.font=`600 ${s*.082}px "Segoe UI Variable Display","Segoe UI",sans-serif`;g.fillText(pk+':00',o[0],o[1]+s*.012);g.fillStyle=css('--ink2');g.font=`${s*.034}px "Segoe UI","Microsoft YaHei UI",sans-serif`;g.fillText('最活跃',o[0],o[1]+s*.068);
+ if(!still)requestAnimationFrame(draw)}
+if(!still)addEventListener('pointermove',e=>{tx=(e.clientX/innerWidth-.5)*1.1;ty=-(e.clientY/innerHeight-.5)*.9},{passive:true});else{x=tx=y=ty=0}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
