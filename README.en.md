@@ -22,7 +22,7 @@ Uninstalling keeps your data by default, or moves it to the Recycle Bin if you a
 
 ## Usage
 
-WinRecap lives in the system tray. Left-click opens the main window, right-click lets you pause recording. The button at the bottom left switches between English and Chinese, and reports you already have switch too.
+WinRecap lives in the system tray. Left-click opens the main window, right-click lets you pause recording. You can switch between English and Chinese in Settings, and reports you already have switch too.
 
 ![Main window](docs/en/ui/overview.png)
 

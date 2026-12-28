@@ -46,9 +46,17 @@ namespace WinRecap
         [DllImport("user32.dll")] static extern bool DestroyWindow(IntPtr h);
         [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
 
-        IntPtr child; IController controller; IWebView view; IEnvironmentReady environmentReady; IControllerReady controllerReady; string page; readonly string data; bool closed;
+        [StructLayout(LayoutKind.Sequential, Size = 80)] struct PAINT { public IntPtr Dc; }
+        [DllImport("user32.dll")] static extern IntPtr BeginPaint(IntPtr h, out PAINT p);
+        [DllImport("user32.dll")] static extern bool EndPaint(IntPtr h, ref PAINT p);
+        [DllImport("user32.dll")] static extern int FillRect(IntPtr dc, ref RECT r, IntPtr brush);
+        [DllImport("gdi32.dll")] static extern IntPtr CreateSolidBrush(int color);
+        [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+
+        IntPtr child; IController controller; IWebView view; IEnvironmentReady environmentReady; IControllerReady controllerReady; string page; readonly string data, query; readonly int back; bool closed;
         IMessageReady messageReady; public event Action Failed; public event Action<string> Message;
-        public WebHost(string dataDir, string file) { data = dataDir; page = file; }
+        // 底色和报告页面一致，加载期间不会闪白。look 是用户指定的外观，跟随系统时为空
+        public WebHost(string dataDir, string file, bool dark, string look) { data = dataDir; page = file; back = dark ? 0x191919 : 0xFFFFFF; query = look == "" ? "" : "?" + look; }
 
         static string Runtime()
         {
@@ -65,8 +73,15 @@ namespace WinRecap
             child = CreateWindowEx(0, "static", "", 0x40000000 | 0x10000000 | 0x02000000, 0, 0, 10, 10, parent.Handle, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
             Dispatcher.BeginInvoke(new Action(Start)); return new HandleRef(this, child);
         }
+        protected override IntPtr WndProc(IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled)
+        {
+            if (msg == 0x14) { handled = true; return (IntPtr)1; }
+            if (msg == 0x0F) { PAINT p; RECT r; IntPtr dc = BeginPaint(h, out p), b = CreateSolidBrush(back); GetClientRect(h, out r); FillRect(dc, ref r, b); DeleteObject(b); EndPaint(h, ref p); handled = true; return IntPtr.Zero; }
+            return base.WndProc(h, msg, w, l, ref handled);
+        }
         void Start()
         {
+            Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "0xFF" + back.ToString("X6"));
             // 组件本身也断网：不走系统代理，域名一律不解析，并关掉后台联网功能
             Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--proxy-server=127.0.0.1:9 --proxy-bypass-list=<-loopback> --host-resolver-rules=\"MAP * ~NOTFOUND\" --disable-background-networking --disable-component-update --disable-domain-reliability --disable-sync --disable-default-apps --disable-breakpad --disable-crash-reporter --disable-client-side-phishing-detection --metrics-recording-only --no-first-run --no-pings --disable-features=msSmartScreenProtection");
             string dll = Runtime(); IntPtr m = dll == null ? IntPtr.Zero : LoadLibraryEx(dll, IntPtr.Zero, 0x1100), f = m == IntPtr.Zero ? IntPtr.Zero : GetProcAddress(m, "CreateWebViewEnvironmentWithOptionsInternal"); if (f == IntPtr.Zero) { Fail(); return; }
@@ -80,7 +95,7 @@ namespace WinRecap
             Fit(); view.Navigate(Url(page));
         }
         public void Navigate(string file) { page = file; if (view != null) view.Navigate(Url(file)); }
-        static string Url(string file) { return new Uri(file).AbsoluteUri + "#" + Lang.Code; } // 报告里有两种语言，按软件的设置打开
+        string Url(string file) { return new Uri(file).AbsoluteUri + query + "#" + Lang.Code; } // 报告里有两种语言，按软件的设置打开
         void Fit() { RECT r; if (controller != null && GetClientRect(child, out r)) controller.SetBounds(r); }
         protected override void OnWindowPositionChanged(Rect r) { base.OnWindowPositionChanged(r); Fit(); }
         protected override void DestroyWindowCore(HandleRef h) { closed = true; if (controller != null) try { controller.Close(); } catch (COMException) { } controller = null; view = null; DestroyWindow(h.Handle); }

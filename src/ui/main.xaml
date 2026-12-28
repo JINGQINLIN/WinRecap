@@ -4,9 +4,9 @@
   <Grid x:Name="Root">
     <Grid.ColumnDefinitions><ColumnDefinition Width="208"/><ColumnDefinition/></Grid.ColumnDefinitions>
     <DockPanel Margin="14,20,14,18">
-      <TextBlock DockPanel.Dock="Top" Text="WinRecap" FontSize="15" FontWeight="SemiBold" Margin="12,0,0,22"/>
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,0,0,22"><Image x:Name="Logo" Width="20" Height="20" Margin="0,0,10,0"/><TextBlock Text="WinRecap" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel>
       <Grid DockPanel.Dock="Bottom" Margin="12,0,4,0"><TextBlock x:Name="Status" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/><CheckBox x:Name="Recording" Style="{DynamicResource Switch}" HorizontalAlignment="Right"/></Grid>
-      <Button x:Name="Language" DockPanel.Dock="Bottom" Style="{DynamicResource Quiet}" HorizontalAlignment="Left" Margin="12,0,0,18"/>
+      <Border x:Name="NavEnd" DockPanel.Dock="Bottom" Margin="0,0,0,16"/>
       <Button x:Name="Update" DockPanel.Dock="Bottom" Style="{DynamicResource Primary}" Visibility="Collapsed" Margin="12,0,4,12"/>
       <StackPanel x:Name="Nav"/>
     </DockPanel>

@@ -82,6 +82,7 @@ const norm=a=>a.map(d=>{const g={d:d.d,late:d.late,un:d.un,a:d.a,act:Array(24).f
 const COL=norm(D.days),OLD=norm(D.prev),LOG=Object.entries(S.awake).map(([d,act])=>({d,act}));
 const st={src:COL.length&&COL.length*2>=LOG.length?'col':LOG.length?'log':'col',range:'all',heat:'act',aim:'tok',app:'time',pick:null,prog:'time',theme:matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'};
 try{st.theme=localStorage.getItem('winrecap-theme')||st.theme}catch{}
+if(/^\?(dark|light)$/.test(location.search))st.theme=location.search.slice(1); // 软件里指定的外观
 const all=()=>st.src=='col'?COL:LOG,days=()=>all().filter(d=>st.range=='all'||d.d.slice(5,7)==st.range);
 const field=(ds,f)=>{const h=Array(24).fill(0);ds.forEach(d=>(d.raw||[]).forEach(r=>h[r[0]]+=r[F[f]]||0));return h},T=(ds,f)=>sum(field(ds,f)),act=ds=>sum(ds.map(d=>sum(d.act)));
 

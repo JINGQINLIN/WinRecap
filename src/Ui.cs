@@ -64,7 +64,12 @@ namespace WinRecap
             if (SynchronizationContext.Current == null) SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext()); // 异步操作完成后回到界面线程
             store = s; set = new Settings(s.SettingsFile); Lang.Load(set); if (App == null) { App = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; App.DispatcherUnhandledException += (o, e) => { e.Handled = true; MessageBox.Show(e.Exception.Message, "WinRecap"); }; } // 出错时提示原因，不让窗口直接崩掉
             App.Resources.MergedDictionaries.Clear(); App.Resources.MergedDictionaries.Add((ResourceDictionary)Xaml("theme.xaml"));
-            object v = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1); Theme(v is int && (int)v == 0);
+            Theme(WantDark());
+        }
+        static string Look { get { string v = set.Get("theme", ""); return v == "light" || v == "dark" ? v : ""; } } // 空表示跟随系统
+        static bool WantDark()
+        {
+            if (Look != "") return Look == "dark"; object v = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1); return v is int && (int)v == 0;
         }
         static bool dark;
         public static void Theme(bool d)
@@ -85,8 +90,15 @@ namespace WinRecap
 
         static void Dress(Window w)
         {
-            w.SourceInitialized += delegate { IntPtr h = new WindowInteropHelper(w).Handle; int round = 2, dk = dark ? 1 : 0; Native.DwmSetWindowAttribute(h, 33, ref round, 4); Native.DwmSetWindowAttribute(h, 20, ref dk, 4); };
-            using (var b = Brand.Draw(64, System.Drawing.Color.FromArgb(37, 125, 224))) { IntPtr i = b.GetHicon(); w.Icon = Imaging.CreateBitmapSourceFromHIcon(i, Int32Rect.Empty, System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions()); Native.DestroyIcon(i); }
+            w.SourceInitialized += delegate { IntPtr h = new WindowInteropHelper(w).Handle; int round = 2, hide = 1; Native.DwmSetWindowAttribute(h, 33, ref round, 4); Frame(w); Native.DwmSetWindowAttribute(h, 13, ref hide, 4); };
+            w.ContentRendered += delegate { w.Dispatcher.BeginInvoke(new Action(delegate { int show = 0; Native.DwmSetWindowAttribute(new WindowInteropHelper(w).Handle, 13, ref show, 4); }), DispatcherPriority.ContextIdle); }; // 画好第一帧再露出来，否则会先闪一块灰底
+            w.Icon = Logo();
+        }
+
+        static void Frame(Window w) { int dk = dark ? 1 : 0; Native.DwmSetWindowAttribute(new WindowInteropHelper(w).Handle, 20, ref dk, 4); }
+        static ImageSource Logo()
+        {
+            using (var b = Brand.Draw(128, System.Drawing.Color.FromArgb(37, 125, 224))) { IntPtr i = b.GetHicon(); try { return Imaging.CreateBitmapSourceFromHIcon(i, Int32Rect.Empty, System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions()); } finally { Native.DestroyIcon(i); } }
         }
 
         // ---------- 小部件 ----------
@@ -165,12 +177,12 @@ namespace WinRecap
         // ---------- 主窗口 ----------
         public static Window Home(string page)
         {
-            var w = Open("main.xaml"); var host = F<ContentControl>(w, "Page"); var nav = F<StackPanel>(w, "Nav"); string current = page;
-            var pages = new[] { Tuple.Create("overview", "\uE80F", new[] { "概览", "Overview" }), Tuple.Create("ai", "\uE99A", new[] { "AI", "AI" }), Tuple.Create("reports", "\uE8A5", new[] { "报告", "Reports" }), Tuple.Create("scope", "\uE9E9", new[] { "记录范围", "What to record" }), Tuple.Create("plan", "\uE787", new[] { "计划", "Schedule" }), Tuple.Create("privacy", "\uE72E", new[] { "数据", "Data" }) }; if (!pages.Any(p => p.Item1 == page)) page = current = "overview";
-            Action<string> go = null; var build = new Dictionary<string, Func<UIElement>> { { "overview", () => Overview(go) }, { "ai", () => AiPage(w) }, { "reports", () => Reports(w) }, { "scope", ScopePage }, { "plan", PlanPage }, { "privacy", () => Privacy(w, go) } };
-            go = p => { current = p; host.Content = build[p](); F<ScrollViewer>(w, "Scroll").ScrollToTop(); foreach (RadioButton r in nav.Children) if ((string)r.CommandParameter == p) r.IsChecked = true; };
-            foreach (var p in pages) { string k = p.Item1; var r = new RadioButton { Tag = p.Item2, CommandParameter = k, IsChecked = k == page }; r.SetResourceReference(FrameworkElement.StyleProperty, "Nav"); r.Click += delegate { go(k); }; nav.Children.Add(r); }
-            w.Tag = go; F<Button>(w, "Max").Click += delegate { w.WindowState = w.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; };
+            var w = Open("main.xaml"); var host = F<ContentControl>(w, "Page"); var nav = F<StackPanel>(w, "Nav"); string current = "";
+            var pages = new[] { Tuple.Create("overview", "\uE80F", new[] { "概览", "Overview" }), Tuple.Create("ai", "\uE99A", new[] { "AI", "AI" }), Tuple.Create("reports", "\uE8A5", new[] { "报告", "Reports" }), Tuple.Create("settings", "\uE713", new[] { "设置", "Settings" }) }; var tabs = new[] { "general", "scope", "plan", "privacy", "about" }; int tab = 0; var items = new List<RadioButton>(); if (page != "overview" && !tabs.Contains(page) && !pages.Any(p => p.Item1 == page)) page = "overview";
+            Action<string> go = null; var build = new Dictionary<string, Func<UIElement>> { { "overview", () => Overview(go) }, { "ai", () => AiPage(w) }, { "reports", () => Reports(w) }, { "settings", () => SettingsPage(tab, i => { tab = i; }, i => SettingsTab(w, tabs[i], go)) } };
+            go = p => { if (tabs.Contains(p)) { tab = Array.IndexOf(tabs, p); p = "settings"; } bool same = current == p; current = p; host.Content = build[p](); if (!same) F<ScrollViewer>(w, "Scroll").ScrollToTop(); foreach (var r in items) if ((string)r.CommandParameter == p) r.IsChecked = true; };
+            foreach (var p in pages) { string k = p.Item1; var r = new RadioButton { Tag = p.Item2, CommandParameter = k, GroupName = "nav" }; r.SetResourceReference(FrameworkElement.StyleProperty, "Nav"); r.Click += delegate { go(k); }; items.Add(r); if (k == "settings") F<Border>(w, "NavEnd").Child = r; else nav.Children.Add(r); }
+            w.Tag = go; F<Image>(w, "Logo").Source = Logo(); F<Button>(w, "Max").Click += delegate { w.WindowState = w.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; };
             w.StateChanged += delegate { F<Grid>(w, "Root").Margin = new Thickness(w.WindowState == WindowState.Maximized ? 7 : 0); };
 
             var rec = F<CheckBox>(w, "Recording"); Action status = delegate
@@ -181,12 +193,13 @@ namespace WinRecap
             var up = F<Button>(w, "Update"); bool updating = false; Action offer = delegate { if (updating) return; string v = Updater.Available(set); up.Visibility = v == null ? Visibility.Collapsed : Visibility.Visible; up.Content = L("更新到 ", "Update to ") + v; };
             up.Click += delegate { updating = true; RunUpdate(up, s => up.Content = s, delegate { updating = false; }); };
             rec.Click += delegate { bool on = rec.IsChecked == true; set.Set("paused", on ? "0" : "1"); if (on) Installer.StartTray(store); };
-            var lang = F<Button>(w, "Language"); Action words = delegate
+            Action words = delegate
             {
-                for (int i = 0; i < pages.Length; i++) ((RadioButton)nav.Children[i]).Content = L(pages[i].Item3[0], pages[i].Item3[1]);
-                F<Button>(w, "Min").ToolTip = L("最小化", "Minimize"); F<Button>(w, "Max").ToolTip = L("最大化", "Maximize"); F<Button>(w, "Close").ToolTip = L("关闭窗口，后台继续记录", "Close the window. Recording continues"); F<Button>(w, "AskNo").Content = L("取消", "Cancel"); AutomationProperties.SetName(rec, L("记录", "Recording")); lang.Content = L("English", "中文"); lang.ToolTip = L("切换到英文", "Switch to Chinese"); status(); offer();
+                for (int i = 0; i < pages.Length; i++) items[i].Content = L(pages[i].Item3[0], pages[i].Item3[1]);
+                F<Button>(w, "Min").ToolTip = L("最小化", "Minimize"); F<Button>(w, "Max").ToolTip = L("最大化", "Maximize"); F<Button>(w, "Close").ToolTip = L("关闭窗口，后台继续记录", "Close the window. Recording continues"); F<Button>(w, "AskNo").Content = L("取消", "Cancel"); AutomationProperties.SetName(rec, L("记录", "Recording")); status(); offer();
             };
-            lang.Click += delegate { Lang.Toggle(set); words(); go(current); };
+            string spoken = Lang.Code; Action restyle = delegate { if (WantDark() != dark) { Theme(!dark); Frame(w); go(current); } if (Lang.Code != spoken) { spoken = Lang.Code; words(); go(current); } }; Restyle = restyle;
+            UserPreferenceChangedEventHandler system = delegate { w.Dispatcher.BeginInvoke(restyle); }; SystemEvents.UserPreferenceChanged += system; w.Closed += delegate { SystemEvents.UserPreferenceChanged -= system; };
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) }; int n = 0;
             t.Tick += delegate { try { if (set.Changed()) set.Load(); } catch (IOException) { } status(); offer(); if (++n % 10 == 0 && current == "overview" && w.WindowState != WindowState.Minimized) host.Content = Overview(go); }; t.Start();
             w.Closed += delegate { t.Stop(); App.Shutdown(); }; words(); go(page); return w;
@@ -261,14 +274,41 @@ namespace WinRecap
             Action load = async delegate { var failed = new List<string>(); string err = null; await Task.Run(delegate { try { data = AiLoad(failed); } catch (Exception e) { err = e.Message; } }); if (err != null) { wait.Text = L("没有完成：", "Did not finish: ") + err; return; } fill(); if (failed.Count > 0) body.Children.Add(At(T(L("未能读取：", "Could not read: ") + string.Join(Lang.Sep, failed), 13, "Ink2"), 0, 14, 0, 0)); }; load(); return p;
         }
 
+        // ---------- 设置 ----------
+        static Action Restyle; // 语言或外观改变后刷新主窗口
+        static UIElement SettingsPage(int tab, Action<int> picked, Func<int, UIElement> build)
+        {
+            var body = new ContentControl { Focusable = false, Content = build(tab), Margin = new Thickness(0, 10, 0, 0) };
+            return Stack(Title(L("设置", "Settings")), Segments(L("设置", "Settings"), new[] { L("通用", "General"), L("记录", "Recording"), L("报告", "Reports"), L("数据", "Data"), L("关于", "About") }, tab, i => { picked(i); body.Content = build(i); }), body);
+        }
+        static UIElement SettingsTab(Window w, string name, Action<string> go)
+        {
+            switch (name) { case "scope": return ScopePage(); case "plan": return PlanPage(); case "privacy": return Privacy(w, go); case "about": return About(); default: return General(); }
+        }
+        static Border Choice(string title, string[] labels, int current, Action<int> pick) { return Row(null, title, null, Segments(title, labels, current, pick), 10); }
+        static UIElement General()
+        {
+            var looks = new[] { "", "light", "dark" };
+            return Stack(Choice(L("外观", "Appearance"), new[] { L("跟随系统", "System"), L("浅色", "Light"), L("深色", "Dark") }, Array.IndexOf(looks, Look), i => { set.Set("theme", looks[i]); Restyle(); }),
+                Choice(L("语言", "Language"), new[] { "中文", "English" }, Lang.En ? 1 : 0, i => { if (Lang.En != (i == 1)) { Lang.Toggle(set); Restyle(); } }),
+                Row(null, L("开机启动", "Start with Windows"), null, Switch(L("开机启动", "Start with Windows"), Installer.AutoStart(), v => Installer.SetAutoStart(Installer.Self, v))));
+        }
+        static UIElement About()
+        {
+            const string home = "https://github.com/JINGQINLIN/WinRecap"; Func<string, Button> link = u => B(L("打开", "Open"), "Quiet", delegate { Process.Start(u); });
+            var name = Stack(T("WinRecap", 26, "Ink", true), T(Installer.Version, 14, "Ink2")); name.VerticalAlignment = VerticalAlignment.Center; name.Margin = new Thickness(18, 0, 0, 0);
+            var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 22, 0, 20) }; head.Children.Add(new Image { Source = Logo(), Width = 64, Height = 64 }); head.Children.Add(name);
+            return Stack(head, UpdateRows(), Row(null, L("项目主页", "Project page"), null, link(home)), Row(null, L("反馈", "Feedback"), null, link(home + "/issues")), Row(null, L("许可证", "License"), null, T("MIT", 14, "Ink2")));
+        }
+
         static UIElement ScopePage()
         {
-            var p = Stack(Title(L("记录范围", "What to record"))); foreach (Scope s in Scope.All) { string k = "scope." + s.Key; p.Children.Add(Hint(Row(s.Glyph, s.Title, null, Switch(s.Title, set.Scope(s.Key), v => set.Set(k, v ? "1" : "0"))), s.Detail)); } return p;
+            var p = new StackPanel(); foreach (Scope s in Scope.All) { string k = "scope." + s.Key; p.Children.Add(Hint(Row(s.Glyph, s.Title, null, Switch(s.Title, set.Scope(s.Key), v => set.Set(k, v ? "1" : "0"))), s.Detail)); } return p;
         }
 
         static UIElement PlanPage()
         {
-            var p = Stack(Title(L("计划", "Schedule"))); var rows = new StackPanel(); Action fill = null;
+            var p = new StackPanel(); var rows = new StackPanel(); Action fill = null;
             fill = delegate
             {
                 rows.Children.Clear(); foreach (PeriodKind k in Enum.GetValues(typeof(PeriodKind)))
@@ -276,7 +316,7 @@ namespace WinRecap
                     PeriodKind x = k; rows.Children.Add(Row(null, Period.NameOf(k), null, Pair(set.Plan(k) ? When(k, set.Time) : "", Switch(Period.NameOf(k), set.Plan(k), v => { set.Set("plan." + x, v ? "1" : "0", "done." + x, Period.Of(x, DateTime.Now).Prev().Key); fill(); }))));
                 }
             }; fill(); p.Children.Add(rows); p.Children.Add(Hint(Row(null, L("提醒时间", "Reminder time"), null, TimeBox(set.Time, v => { set.Set("plan.time", Clock(v)); fill(); })), L("没开机时，顺延到下次使用", "If the PC is off, you are reminded the next time you use it")));
-            p.Children.Add(Row(null, L("开机启动", "Start with Windows"), null, Switch(L("开机启动", "Start with Windows"), Installer.AutoStart(), v => Installer.SetAutoStart(Installer.Self, v)))); return p;
+            return p;
         }
 
         // ---------- 更新 ----------
@@ -297,15 +337,14 @@ namespace WinRecap
                 b.IsEnabled = false; b.Content = L("正在检查…", "Checking…"); string err = null; await Task.Run(delegate { try { Updater.Check(store); } catch (Exception e) { err = e.Message; } });
                 b.IsEnabled = true; set.Load(); show(); if (err != null) MessageBox.Show(err, "WinRecap"); else if (Updater.Available(set) == null) b.Content = L("已是最新", "Up to date");
             }); show();
-            return Stack(Row(null, L("版本 ", "Version ") + Installer.Version, null, b), Row(null, L("自动检查更新", "Check for updates automatically"), null, Switch(L("自动检查更新", "Check for updates automatically"), set.On("update.auto", true), v => set.Set("update.auto", v ? "1" : "0"))));
+            return Stack(Row(null, L("更新", "Updates"), null, b), Row(null, L("自动检查更新", "Check for updates automatically"), null, Switch(L("自动检查更新", "Check for updates automatically"), set.On("update.auto", true), v => set.Set("update.auto", v ? "1" : "0"))));
         }
 
         static UIElement Privacy(Window w, Action<string> go)
         {
-            var p = Stack(Title(L("数据", "Data")));
+            var p = new StackPanel();
             p.Children.Add(Row(null, L("记录文件", "Record files"), null, B(L("打开文件夹", "Open folder"), "Quiet", delegate { Process.Start(Native.Explorer, "\"" + store.DataDir + "\""); })));
             p.Children.Add(Row(null, L("删除全部记录", "Delete all records"), null, B(L("删除…", "Delete…"), "Quiet", delegate { Ask(w, L("删除全部记录？", "Delete all records?"), L("无法恢复。已生成的报告会保留。", "This cannot be undone. Reports you already have are kept."), L("永久删除", "Delete permanently"), delegate { store.DeleteData(); set.Set("wiped", DateTime.UtcNow.Ticks.ToString(), "ai.since", DateTime.Now.ToString("yyyy-MM-dd")); go("privacy"); }); })));
-            p.Children.Add(UpdateRows());
             var hidden = store.Hidden(); var seen = new Dictionary<string, AppUse>(); foreach (var d in store.LoadRange(DateTime.Today.AddDays(-30), DateTime.MaxValue)) foreach (var a in d.Apps) { if (a.Key == Day.HiddenKey) continue; AppUse u; if (!seen.TryGetValue(a.Key, out u)) seen[a.Key] = u = new AppUse { Name = a.Value.Name }; u.Add(a.Value); }
             p.Children.Add(At(T(L("隐藏程序", "Hide programs"), 17, "Ink", true), 0, 30, 0, 0)); 
             foreach (string h in hidden.OrderBy(x => x)) { string k = h; p.Children.Add(Row(null, h, null, B(L("取消隐藏", "Unhide"), "Quiet", delegate { store.RemoveHidden(k); go("privacy"); }), 9)); }
