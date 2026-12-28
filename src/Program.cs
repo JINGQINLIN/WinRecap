@@ -11,7 +11,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("WinRecap")]
 [assembly: AssemblyProduct("WinRecap")]
 [assembly: AssemblyDescription("WinRecap")]
-[assembly: AssemblyVersion("0.4.1.0")]
+[assembly: AssemblyVersion("0.4.2.0")]
 
 namespace WinRecap
 {
@@ -108,7 +108,7 @@ namespace WinRecap
             AiReport ai = null;
             var set = new Settings(store.SettingsFile); var hidden = store.Hidden(); var custom = store.Categories(); Period q = p.Prev();
             List<Day> days = store.LoadRange(p.Start, p.End), prev = store.LoadRange(q.Start, now < p.End ? q.Start.AddDays((now.Date - p.Start).TotalDays + 1) : q.End); // 未结束的周期只和同期比
-            foreach (var d in days.Concat(prev)) d.Hide(hidden); days.RemoveAll(d => d.Hours.All(h => h.All(v => v == 0)));
+            foreach (var d in days.Concat(prev)) { d.Hide(hidden); d.Tidy(custom); } Report.Tint = Accent.Of(set).Key; days.RemoveAll(d => d.Hours.All(h => h.All(v => v == 0)));
             var sys = set.On("demo", false) ? Demo.System(p) : SystemHistory.Read(p.Start, p.End, set.Scope("history"), set.Scope("files"), hidden, custom);
             info = Lang.T("采集数据 " + days.Count + " 天，系统日志 " + sys.Awake.Count + " 天，电池记录 " + sys.Battery.Count + " 段", "Recorded data: " + days.Count + " days, event log: " + sys.Awake.Count + " days, battery entries: " + sys.Battery.Count) + (sys.Skipped.Count > 0 ? Lang.T("\n未能读取：", "\nCould not read: ") + string.Join(Lang.Sep, sys.Skipped) : "");
             if (set.Scope("ai"))

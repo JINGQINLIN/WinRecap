@@ -66,6 +66,7 @@ namespace WinRecap
             var old = ai.Prev.Where(u => shown.Contains(u.Tool)).ToList(); return new Dictionary<string, object> { { "count", ai.Tools.Count(t => t.Tool.Found.Count > 0) }, { "tools", tools }, { "rows", rows }, { "prev", A(old.Sum(u => u.Rounds), old.Sum(u => u.Total)) } };
         }
 
+        public static string Tint = "blue"; // 单独用浏览器打开时的主题色
         public static string Build(Period p, DateTime now, List<Day> days, List<Day> prev, SystemHistory sys, AiReport ai, Dictionary<string, string> custom, bool share)
         {
             var info = new List<object>(); var index = new Dictionary<string, int>(); object cur = Days(days, custom, share, index, info), old = Days(prev, custom, share, index, info);
@@ -80,9 +81,9 @@ namespace WinRecap
                 { "programs", share ? A() : sys.Programs.Take(40).Select(x => (object)A(x.Name, x.Cat, x.Runs, x.Minutes)).ToArray() },
                 { "downloads", sys.Downloads }, { "downloadGb", sys.DownloadGb }, { "shots", sys.Screenshots }, { "types", sys.FileTypes.OrderByDescending(x => x.Value).Select(x => (object)A(x.Key, x.Value)).ToArray() } };
             var pj = new Dictionary<string, object> { { "kind", p.Kind.ToString() }, { "key", p.Key }, { "from", p.Start.ToString("yyyy-MM-dd", Inv) }, { "to", last.ToString("yyyy-MM-dd", Inv) }, { "partial", now < p.End } };
-            string json = Json(new Dictionary<string, object> { { "p", pj }, { "share", share }, { "cats", Category.Names }, { "apps", info }, { "days", cur }, { "prev", old }, { "ai", AiJson(ai, share) }, { "sys", sj } }); json = json.Substring(0, json.Length - 1) + ",\"lang\":" + Json(Lang.Code) + ",\"terms\":" + Json(Lang.Used(json)) + "}";
+            string json = Json(new Dictionary<string, object> { { "p", pj }, { "share", share }, { "cats", Category.Names }, { "apps", info }, { "days", cur }, { "prev", old }, { "ai", AiJson(ai, share) }, { "sys", sj } }); json = json.Substring(0, json.Length - 1) + ",\"accent\":" + Json(Tint) + ",\"lang\":" + Json(Lang.Code) + ",\"terms\":" + Json(Lang.Used(json)) + "}";
             string html; using (var r = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("template.html"), Encoding.UTF8)) html = r.ReadToEnd();
-            return html.Replace("__TITLE__", p.Name + " · " + p.Title).Replace("__DATA__", json);
+            return html.Replace("__ACCENTS__", Accent.Css()).Replace("__TITLE__", p.Name + " · " + p.Title).Replace("__DATA__", json);
         }
 
         public static string Hours(double min) { return min < 60 ? Math.Round(min) + Lang.T(" 分钟", " min") : (min / 60).ToString(min >= 6000 ? "#,0" : "0.#", Inv) + Lang.T(" 小时", " h"); }

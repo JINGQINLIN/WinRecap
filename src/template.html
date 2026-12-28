@@ -6,17 +6,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
 <style>
+__ACCENTS__
 :root{color-scheme:light;--page:#fff;--card:#fff;--ink:#17191d;--ink2:#5f6672;--grid:#e9ebee;--axis:#c3c7ce;--line:#e3e6ea;--sunk:#f2f4f6;--track:#e9ecf0;--up:#17191d;
---c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647;--c9:#9aa1aa;--soft:#9dc8f7;
---h0:#f0f2f4;--h1:#cce3fd;--h2:#84b9f3;--h3:#338ced;--h4:#1b64be;--h5:#0e3d7e}
+--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647;--c9:#9aa1aa;--acc:var(--a0);--soft:var(--a1);
+--h0:#f0f2f4;--h1:var(--a2);--h2:var(--a3);--h3:var(--a4);--h4:var(--a5);--h5:var(--a6)}
 :root[data-theme=dark]{color-scheme:dark;--page:#191919;--card:#191919;--ink:#f0f1f3;--ink2:#a3a8b2;--grid:#2d2f33;--axis:#474747;--line:#303236;--sunk:#26282c;--track:#2b2d32;
---c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263;--c9:#7b8088;--soft:#1b64be;
---h0:#26282c;--h1:#0e3d7e;--h2:#1b64be;--h3:#338ced;--h4:#84b9f3;--h5:#cce3fd}
+--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263;--c9:#7b8088;--acc:var(--a4);--soft:var(--a5);
+--h0:#26282c;--h1:var(--a6);--h2:var(--a5);--h3:var(--a4);--h4:var(--a3);--h5:var(--a2)}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 "Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,.hero,.fact b,.big,.ins b{font-family:"Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
 .wrap{max-width:1160px;margin:auto;padding-inline:clamp(18px,4vw,48px)}
-button,select{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--c1);outline-offset:3px;border-radius:4px}
+button,select{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
 .top{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:12px;min-height:56px;padding-block:9px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:9px;font-weight:600;margin-right:auto}.brand svg{width:20px;height:20px}
@@ -50,7 +51,7 @@ footer{padding:32px 0 48px;color:var(--ink2);font-size:13px}
 @media(max-width:900px){.cover{grid-template-columns:1fr;padding-block:36px;gap:32px}#dial{max-width:330px}section{grid-template-columns:1fr;gap:26px;padding-block:44px}.ins{grid-template-columns:1fr 1fr}.ins div,.ins div:first-child{padding:18px 16px 18px 0;border:0}.ins div:nth-child(even){padding-left:16px}.g2,.g32{grid-template-columns:1fr;gap:40px}}
 @media(max-width:600px){.facts,.kv{grid-template-columns:1fr 1fr;gap:26px 18px}.fact b{font-size:24px}.ins b{font-size:18px}.row{grid-template-columns:96px 1fr 76px;gap:10px}.row .d,.vs{display:none}.row.s{grid-template-columns:96px 1fr 76px}.lead{font-size:16px}}
 @media print{.top{position:static}.top .r,details{display:none}section{break-inside:avoid;padding-block:28px}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
-.win{display:inline-flex;align-items:center;gap:2px;margin-left:4px}.win button{width:34px;height:32px;border:0;border-radius:7px;background:none;color:var(--ink2);cursor:pointer;display:grid;place-items:center;padding:0}.win svg{width:16px;height:16px}.win button:hover{background:var(--sunk);color:var(--ink)}.win button[data-win=close]:hover{background:#dc3c3d;color:#fff}.win i{width:1px;height:16px;background:var(--line);margin:0 6px}.win button.on{color:var(--c1)}
+.win{display:inline-flex;align-items:center;gap:2px;margin-left:4px}.win button{width:34px;height:32px;border:0;border-radius:7px;background:none;color:var(--ink2);cursor:pointer;display:grid;place-items:center;padding:0}.win svg{width:16px;height:16px}.win button:hover{background:var(--sunk);color:var(--ink)}.win button[data-win=close]:hover{background:#dc3c3d;color:#fff}.win i{width:1px;height:16px;background:var(--line);margin:0 6px}.win button.on{color:var(--acc)}
 html.app{scrollbar-width:none}html.app::-webkit-scrollbar,html.app .scroll::-webkit-scrollbar{display:none}html.app .scroll{scrollbar-width:none}html.app .top{border-color:transparent}html.app .top .wrap{max-width:none;padding-inline:20px 10px;min-height:52px;cursor:default;user-select:none}html.app.moved .top{border-color:var(--line)}
 @media print{.win{display:none!important}}
 </style>
@@ -82,13 +83,14 @@ const norm=a=>a.map(d=>{const g={d:d.d,late:d.late,un:d.un,a:d.a,act:Array(24).f
 const COL=norm(D.days),OLD=norm(D.prev),LOG=Object.entries(S.awake).map(([d,act])=>({d,act}));
 const st={src:COL.length&&COL.length*2>=LOG.length?'col':LOG.length?'log':'col',range:'all',heat:'act',aim:'tok',app:'time',pick:null,prog:'time',theme:matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'};
 try{st.theme=localStorage.getItem('winrecap-theme')||st.theme}catch{}
-if(/^\?(dark|light)$/.test(location.search))st.theme=location.search.slice(1); // 软件里指定的外观
+// 软件里指定的外观和主题色，例如 ?dark&green
+const look=location.search.slice(1).split('&');st.theme=look.find(x=>x=='dark'||x=='light')||st.theme;document.documentElement.dataset.accent=look.find(x=>/^[a-z]+$/.test(x)&&x!='dark'&&x!='light')||D.accent;
 const all=()=>st.src=='col'?COL:LOG,days=()=>all().filter(d=>st.range=='all'||d.d.slice(5,7)==st.range);
 const field=(ds,f)=>{const h=Array(24).fill(0);ds.forEach(d=>(d.raw||[]).forEach(r=>h[r[0]]+=r[F[f]]||0));return h},T=(ds,f)=>sum(field(ds,f)),act=ds=>sum(ds.map(d=>sum(d.act)));
 
 function ticks(max){for(let s=max<4?.1:1;;s*=10)for(const k of[1,2,5])if(max/(k*s)<=4){const c=Math.ceil(max/(k*s)-1e-9);return Array.from({length:c+1},(_,i)=>+(i*k*s).toFixed(2))}}
 // v：每列一个数，或一组 [值, 颜色] 堆叠
-function columns(v,labels,tips,{every=1,color='var(--c1)',W=820,H=230,fmt=x=>n(x,1),tops}={}){
+function columns(v,labels,tips,{every=1,color='var(--acc)',W=820,H=230,fmt=x=>n(x,1),tops}={}){
  const sm=W<500,L=sm?34:42,B=26,Tp=20,st=v.map(x=>Array.isArray(x)?x:[[x,color]]),tot=st.map(x=>sum(x.map(y=>y[0]))),max=Math.max(...tot,.1),tk=ticks(max),top=tk.at(-1),y=x=>Tp+(H-Tp-B)*(1-x/top),s=(W-L)/v.length,bw=Math.min(24,s*.62),pk=tot.indexOf(Math.max(...tot));
  let g=tk.map(t=>`<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--${t?'grid':'axis'})"/><text x="${L-9}" y="${y(t)+4}" text-anchor="end">${n(t,1)}</text>`).join('');
  st.forEach((x,i)=>{const c=L+s*(i+.5),l=x.filter(p=>p[0]>0);let a=0,b='';
@@ -115,13 +117,13 @@ function heat(ds){
 function dial(avg){
  const C=200,r0=92,R=158,max=Math.max(...avg,.01),pk=avg.indexOf(Math.max(...avg));let g='';
  avg.forEach((v,h)=>{const a=(h+.5)/24*2*Math.PI,p=r=>`${C+r*Math.sin(a)} ${C-r*Math.cos(a)}`.split(' '),l=(r,c)=>{const[x1,y1]=p(r0),[x2,y2]=p(r);return`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}"/>`};
-  g+=`<g ${tip(`${h}:00–${h+1}:00\n${Z('平均','Average')} ${dur(v)}`)}>${l(R,'var(--track)')}${v/max>.01?l(r0+(R-r0)*v/max,h==pk?'var(--c1)':'var(--soft)'):''}</g>`});
+  g+=`<g ${tip(`${h}:00–${h+1}:00\n${Z('平均','Average')} ${dur(v)}`)}>${l(R,'var(--track)')}${v/max>.01?l(r0+(R-r0)*v/max,h==pk?'var(--acc)':'var(--soft)'):''}</g>`});
  [[0,'0'],[6,'6'],[12,'12'],[18,'18']].forEach(([h,t])=>{const a=h/24*2*Math.PI;g+=`<text x="${C+184*Math.sin(a)}" y="${C-184*Math.cos(a)+4}" text-anchor="middle">${t}</text>`});
  return`<svg viewBox="0 0 400 400" role="img" aria-label="${Z('一天中各小时的平均使用时长','Average usage by hour of day')}">${g}<text class="c" x="${C}" y="${C+4}" text-anchor="middle">${pk}:00</text><text x="${C}" y="${C+27}" text-anchor="middle">${Z('最活跃','Busiest hour')}</text></svg>`}
 
 function apps(ds){const m={};ds.forEach(d=>d.a.forEach(([i,o,l,h])=>{const x=m[i]??={i,name:tr(D.apps[i][0]),cat:D.apps[i][1],min:0,opens:0,long:0,days:0,h:Array(24).fill(0),ld:''};x.opens+=o;x.days++;if(l/60>x.long){x.long=l/60;x.ld=d.d}for(let k=0;k<h.length;k+=2){x.h[h[k]]+=h[k+1]/60;x.min+=h[k+1]/60}}));return Object.values(m).sort((a,b)=>b.min-a.min)}
 const diff=(a,b,f=dur)=>Math.abs(a-b)<1?Z('持平','Same'):(a>b?Z('多 ','+'):Z('少 ','−'))+f(Math.abs(a-b)),than=(a,b,f=dur)=>Z(`比${PZ}${diff(a,b,f)}`,Math.abs(a-b)<1?`Same as ${PE}`:`${a>b?'Up':'Down'} ${f(Math.abs(a-b))} from ${PE}`);
-const row=(x,v,max,t,btn,d)=>`<${btn?'button':'div'} class="row${d==null?' s':''}" ${btn?`data-pick="${x.i}" aria-pressed="${st.pick==x.i}"`:tip(`${x.name}${x.cat?'\n'+tr(x.cat):''}`)}><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><span class="b"><span style="width:${v/max*100}%;background:${x.cat?cc(x.cat):'var(--c1)'}"></span></span><span class="t">${t}</span>${d==null?'':`<span class="d">${d}</span>`}</${btn?'button':'div'}>`;
+const row=(x,v,max,t,btn,d)=>`<${btn?'button':'div'} class="row${d==null?' s':''}" ${btn?`data-pick="${x.i}" aria-pressed="${st.pick==x.i}"`:tip(`${x.name}${x.cat?'\n'+tr(x.cat):''}`)}><span class="n" title="${esc(x.name)}">${esc(x.name)}</span><span class="b"><span style="width:${v/max*100}%;background:${x.cat?cc(x.cat):'var(--acc)'}"></span></span><span class="t">${t}</span>${d==null?'':`<span class="d">${d}</span>`}</${btn?'button':'div'}>`;
 const legend=o=>`<div class="leg">${o.map(c=>`<span><i style="background:${cc(c)}"></i>${tr(c)}</span>`).join('')}</div>`;
 function catBar(list){const m={};list.forEach(x=>m[x.cat]=(m[x.cat]||0)+x.min);const t=sum(Object.values(m)),o=D.cats.filter(c=>m[c]);
  return`<div class="stack">${o.map(c=>`<span ${tip(`${tr(c)}\n${dur(m[c])}${CM()}${pct(m[c],t)}%`)} style="flex:${m[c]} 1 0;background:${cc(c)};${c==D.cats[3]?'color:#0b0b0b;':''}${m[c]/t<.07?'padding:0':''}">${m[c]/t<.07?'':pct(m[c],t)+'%'}</span>`).join('')}</div>${legend(o)}`}
@@ -204,7 +206,7 @@ function device(o){
  const b=S.batt,kv=(k,v)=>`<div><span class="k">${k}</span><b>${v}</b></div>`,inst=Object.entries(S.installs);
  if(b.length>3&&(YR||P.kind=='quarter')){const pts=b.filter(x=>x[2]&&x[3]).map(x=>[x[1]>P.to?P.to:x[1],x[2]/x[3]*100]),e=pts.at(-1),dm={},dd={};b.forEach(x=>{const k=Math.max(1,Math.round(x[6]));for(let i=0;i<k;i++){const t=plus(x[0],i).slice(0,7);dm[t]=(dm[t]||0)+x[4]/k/60;dd[t]=(dd[t]||0)+x[6]/k}});const mk=Object.keys(dm).filter(k=>k<=P.to).sort();let line='<p class="k">'+Z('记录不足','Not enough records')+'</p>';
   if(pts.length>1){const W=390,H=210,L=42,ys=pts.map(p=>p[1]),hi=Math.max(100,Math.ceil(Math.max(...ys))),lo=hi-2*Math.ceil((hi-Math.min(...ys)+.5)/2),t=p=>+at(p),t0=t(pts[0][0]),t1=t(e[0]),X=p=>L+(W-L-10)*(t(p)-t0)/(t1-t0||1),Y=v=>16+(H-44)*(hi-v)/(hi-lo);
-   line=`<svg viewBox="0 0 ${W} ${H}">${[lo,(lo+hi)/2,hi].map(v=>`<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v}%</text>`).join('')}<path d="M${pts.map(p=>X(p[0])+' '+Y(p[1])).join('L')}" fill="none" stroke="var(--c1)" stroke-width="2" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="8" fill="transparent" ${tip(`${md(p[0])}\n${Z(`设计容量的 ${n(p[1],1)}%`,`${n(p[1],1)}% of design capacity`)}`)}/>`).join('')}<circle cx="${X(e[0])}" cy="${Y(e[1])}" r="5" fill="var(--c1)" stroke="var(--card)" stroke-width="2" pointer-events="none"/><text x="${L}" y="${H-5}">${md(pts[0][0])}</text><text x="${W}" y="${H-5}" text-anchor="end">${md(e[0])}</text></svg>`}
+   line=`<svg viewBox="0 0 ${W} ${H}">${[lo,(lo+hi)/2,hi].map(v=>`<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v}%</text>`).join('')}<path d="M${pts.map(p=>X(p[0])+' '+Y(p[1])).join('L')}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="8" fill="transparent" ${tip(`${md(p[0])}\n${Z(`设计容量的 ${n(p[1],1)}%`,`${n(p[1],1)}% of design capacity`)}`)}/>`).join('')}<circle cx="${X(e[0])}" cy="${Y(e[1])}" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2" pointer-events="none"/><text x="${L}" y="${H-5}">${md(pts[0][0])}</text><text x="${W}" y="${H-5}" text-anchor="end">${md(e[0])}</text></svg>`}
   o.push(sec(e?Z('电池健康度 ','Battery health ')+n(e[1],1)+'%':Z('电池','Battery'),Z(md(b[0][0])+'起','Since '+md(b[0][0])),`<div class="g2">${blk(Z('最大容量','Maximum capacity'),line)}${blk(Z('每天亮屏小时数','Screen-on hours per day'),columns(mk.map(k=>dm[k]/dd[k]),mk.map(k=>Z(+k.slice(5)+'月',MO(+k.slice(5)))),mk.map(k=>Z(`${+k.slice(5)} 月\n平均每天 `,`${MF[+k.slice(5)-1]}\nPer day: `)+dur(dm[k]/dd[k]*60)),{W:390,H:210}))}</div>`))}
  if(S.downloads||S.shots){const mx=Math.max(1,...S.types.map(x=>x[1]));o.push(sec(Z(`新增 ${n(S.downloads)} 个下载`,`${n(S.downloads)} new downloads`),'',`<div class="g2"><div class="blk kv" style="grid-template-columns:1fr 1fr;align-content:start">${kv(Z('下载文件','Downloaded files'),N(S.downloads,'个'))}${kv(Z('占用空间','Size'),n(S.downloadGb,1)+' GB')}${kv(Z('截图','Screenshots'),N(S.shots,'张'))}</div>${blk(Z('下载类型','File types'),S.types.filter(x=>x[1]).map(([k,v])=>row({name:tr(k)},v,mx,N(v,'个'))).join(''))}</div>`,Z('只统计仍在文件夹里的文件','Only counts files still in the folders')))}
  if(!S.powerFrom&&!S.crashFrom&&!S.installCount)return;const cm=Math.max(1,...S.crashBy.map(x=>x[1])),A=[];

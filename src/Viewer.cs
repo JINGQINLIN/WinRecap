@@ -56,7 +56,7 @@ namespace WinRecap
         IntPtr child; IController controller; IWebView view; IEnvironmentReady environmentReady; IControllerReady controllerReady; string page; readonly string data, query; readonly int back; bool closed;
         IMessageReady messageReady; public event Action Failed; public event Action<string> Message;
         // 底色和报告页面一致，加载期间不会闪白。look 是用户指定的外观，跟随系统时为空
-        public WebHost(string dataDir, string file, bool dark, string look) { data = dataDir; page = file; back = dark ? 0x191919 : 0xFFFFFF; query = look == "" ? "" : "?" + look; }
+        public WebHost(string dataDir, string file, bool dark, string look, string accent) { data = dataDir; page = file; back = dark ? 0x191919 : 0xFFFFFF; query = "?" + (look == "" ? "" : look + "&") + accent; }
 
         static string Runtime()
         {

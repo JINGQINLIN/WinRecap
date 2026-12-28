@@ -45,6 +45,7 @@ namespace WinRecap
         }
         public bool Changed() { return File.Exists(file) && File.GetLastWriteTimeUtc(file) != Stamp; }
         public string Get(string k, string d) { string s; return v.TryGetValue(k, out s) ? s : d; }
+        public List<string> Keys { get { return v.Keys.ToList(); } }
         public bool On(string k, bool d) { return Get(k, d ? "1" : "0") == "1"; }
         public bool Scope(string key) { var s = WinRecap.Scope.All.First(x => x.Key == key); return On("scope." + key, s.Default); }
         public bool Plan(PeriodKind k) { return On("plan." + k, true); }

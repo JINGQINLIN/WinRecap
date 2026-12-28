@@ -18,7 +18,7 @@ namespace WinRecap
 
         // 数据里固定用中文保存的名称，显示时再翻译，报告里也用这张表
         static readonly Dictionary<string, string> Terms = new Dictionary<string, string> {
-            { "开发", "Development" }, { "浏览", "Browsing" }, { "沟通", "Communication" }, { "办公", "Office" }, { "创作", "Creative" }, { "影音", "Media" }, { "游戏", "Games" }, { "工具", "Utilities" }, { "其他", "Other" }, { "已隐藏", "Hidden" },
+            { "开发", "Development" }, { "浏览", "Browsing" }, { "沟通", "Communication" }, { "办公", "Office" }, { "创作", "Creative" }, { "影音", "Media" }, { "游戏", "Games" }, { "工具", "Utilities" }, { "其他", "Other" }, { "已隐藏", "Hidden" }, { "系统组件", "System components" },
             { "对话", "Chat" }, { "编程", "Coding" }, { "智能体", "Agent" }, { "本地模型", "Local models" }, { "应用", "App" }, { "命令行", "Command line" }, { "扩展", "Extension" },
             { "文档", "Documents" }, { "图片", "Images" }, { "音视频", "Audio and video" }, { "压缩包", "Archives" }, { "安装包", "Installers" },
             { "系统信息", "system information" }, { "电池报告", "battery report" }, { "电源事件", "power events" }, { "崩溃记录", "crash records" }, { "软件安装", "installed software" }, { "程序使用统计", "program statistics" }, { "下载与截图", "downloads and screenshots" }, { "系统更新", "system updates" },

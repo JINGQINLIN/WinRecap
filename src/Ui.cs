@@ -71,11 +71,11 @@ namespace WinRecap
         {
             if (Look != "") return Look == "dark"; object v = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1); return v is int && (int)v == 0;
         }
-        static bool dark;
+        static bool dark; static Accent tint;
         public static void Theme(bool d)
         {
-            dark = d; string[] k = { "Page", "Surface", "Sunk", "Ink", "Ink2", "Line", "Off", "Track", "Accent", "AccentSoft" };
-            string[] c = d ? new[] { "#16181C", "#1E2025", "#2C2F36", "#F0F1F3", "#A3A8B2", "#30333A", "#565B65", "#2A2D34", "#338CED", "#1B64BE" } : new[] { "#F4F5F7", "#FFFFFF", "#EDEFF2", "#17191D", "#5F6672", "#E6E8EC", "#B4BAC4", "#E7EAEE", "#257DE0", "#9DC8F7" };
+            dark = d; tint = Accent.Of(set); string[] k = { "Page", "Surface", "Sunk", "Ink", "Ink2", "Line", "Off", "Track", "Accent", "AccentSoft" };
+            string[] c = d ? new[] { "#16181C", "#1E2025", "#2C2F36", "#F0F1F3", "#A3A8B2", "#30333A", "#565B65", "#2A2D34", tint.Main(true), tint.Soft(true) } : new[] { "#F4F5F7", "#FFFFFF", "#EDEFF2", "#17191D", "#5F6672", "#E6E8EC", "#B4BAC4", "#E7EAEE", tint.Main(false), tint.Soft(false) };
             for (int i = 0; i < k.Length; i++) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(c[i])); b.Freeze(); App.Resources[k[i]] = b; }
         }
         static object Xaml(string n) { using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(n)) return XamlReader.Load(s); }
@@ -198,7 +198,7 @@ namespace WinRecap
                 for (int i = 0; i < pages.Length; i++) items[i].Content = L(pages[i].Item3[0], pages[i].Item3[1]);
                 F<Button>(w, "Min").ToolTip = L("最小化", "Minimize"); F<Button>(w, "Max").ToolTip = L("最大化", "Maximize"); F<Button>(w, "Close").ToolTip = L("关闭窗口，后台继续记录", "Close the window. Recording continues"); F<Button>(w, "AskNo").Content = L("取消", "Cancel"); AutomationProperties.SetName(rec, L("记录", "Recording")); status(); offer();
             };
-            string spoken = Lang.Code; Action restyle = delegate { if (WantDark() != dark) { Theme(!dark); Frame(w); go(current); } if (Lang.Code != spoken) { spoken = Lang.Code; words(); go(current); } }; Restyle = restyle;
+            string spoken = Lang.Code; Action restyle = delegate { if (WantDark() != dark || Accent.Of(set) != tint) { Theme(WantDark()); Frame(w); go(current); } if (Lang.Code != spoken) { spoken = Lang.Code; words(); go(current); } }; Restyle = restyle;
             UserPreferenceChangedEventHandler system = delegate { w.Dispatcher.BeginInvoke(restyle); }; SystemEvents.UserPreferenceChanged += system; w.Closed += delegate { SystemEvents.UserPreferenceChanged -= system; };
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) }; int n = 0;
             t.Tick += delegate { try { if (set.Changed()) set.Load(); } catch (IOException) { } status(); offer(); if (++n % 10 == 0 && current == "overview" && w.WindowState != WindowState.Minimized) host.Content = Overview(go); }; t.Start();
@@ -207,7 +207,7 @@ namespace WinRecap
 
         static UIElement Overview(Action<string> go)
         {
-            Day d = store.Load(DateTime.Now.ToString("yyyy-MM-dd")); d.Hide(store.Hidden()); double min = d.Hours.Sum(h => h[Day.Active]) / 60; var y = store.Load(DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd")); int now = DateTime.Now.Hour;
+            Day d = store.Load(DateTime.Now.ToString("yyyy-MM-dd")); d.Hide(store.Hidden()); d.Tidy(store.Categories()); double min = d.Hours.Sum(h => h[Day.Active]) / 60; var y = store.Load(DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd")); int now = DateTime.Now.Hour;
             double old = y.Hours.Take(now + 1).Sum(h => h[Day.Active]) / 60; var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(250) });
             var big = T("", 54, "Ink", true); int hh = (int)min / 60, mm = (int)min % 60; Action<string, double> add = (s, z) => big.Inlines.Add(new System.Windows.Documents.Run(s) { FontSize = z });
             if (hh > 0) { add(hh.ToString(), 60); add(L(" 小时 ", " h "), 20); } add(mm.ToString(), 60); add(L(" 分钟", " min"), 20);
@@ -289,7 +289,10 @@ namespace WinRecap
         static UIElement General()
         {
             var looks = new[] { "", "light", "dark" };
+            var dots = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            foreach (Accent a in Accent.All) { Accent x = a; string n = L(a.Name[0], a.Name[1]); var r = new RadioButton { GroupName = "accent", IsChecked = a == Accent.Of(set), Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(a.Main(dark))), ToolTip = n }; AutomationProperties.SetName(r, n); r.SetResourceReference(FrameworkElement.StyleProperty, "Swatch"); r.Checked += delegate { set.Set("accent", x.Key); Restyle(); }; dots.Children.Add(r); }
             return Stack(Choice(L("外观", "Appearance"), new[] { L("跟随系统", "System"), L("浅色", "Light"), L("深色", "Dark") }, Array.IndexOf(looks, Look), i => { set.Set("theme", looks[i]); Restyle(); }),
+                Row(null, L("主题色", "Accent colour"), null, dots),
                 Choice(L("语言", "Language"), new[] { "中文", "English" }, Lang.En ? 1 : 0, i => { if (Lang.En != (i == 1)) { Lang.Toggle(set); Restyle(); } }),
                 Row(null, L("开机启动", "Start with Windows"), null, Switch(L("开机启动", "Start with Windows"), Installer.AutoStart(), v => Installer.SetAutoStart(Installer.Self, v))));
         }
@@ -345,7 +348,21 @@ namespace WinRecap
             var p = new StackPanel();
             p.Children.Add(Row(null, L("记录文件", "Record files"), null, B(L("打开文件夹", "Open folder"), "Quiet", delegate { Process.Start(Native.Explorer, "\"" + store.DataDir + "\""); })));
             p.Children.Add(Row(null, L("删除全部记录", "Delete all records"), null, B(L("删除…", "Delete…"), "Quiet", delegate { Ask(w, L("删除全部记录？", "Delete all records?"), L("无法恢复。已生成的报告会保留。", "This cannot be undone. Reports you already have are kept."), L("永久删除", "Delete permanently"), delegate { store.DeleteData(); set.Set("wiped", DateTime.UtcNow.Ticks.ToString(), "ai.since", DateTime.Now.ToString("yyyy-MM-dd")); go("privacy"); }); })));
-            var hidden = store.Hidden(); var seen = new Dictionary<string, AppUse>(); foreach (var d in store.LoadRange(DateTime.Today.AddDays(-30), DateTime.MaxValue)) foreach (var a in d.Apps) { if (a.Key == Day.HiddenKey) continue; AppUse u; if (!seen.TryGetValue(a.Key, out u)) seen[a.Key] = u = new AppUse { Name = a.Value.Name }; u.Add(a.Value); }
+            Button save = null; save = B(L("立即备份", "Back up now"), "Quiet", delegate { try { store.Backup(); go("privacy"); } catch (Exception e) { MessageBox.Show(w, e.Message, "WinRecap"); } });
+            p.Children.Add(Row(null, L("备份", "Backups"), null, save));
+            foreach (string b in Enumerable.Reverse(store.Backups()))
+            {
+                string dir = b; DateTime? t = Store.BackupTime(b); if (t == null) continue; string when = L(t.Value.Month + " 月 " + t.Value.Day + " 日 " + t.Value.ToString("H:mm"), t.Value.ToString("MMM d, H:mm", System.Globalization.CultureInfo.InvariantCulture)); Button back = null;
+                back = B(L("恢复", "Restore"), "Quiet", delegate
+                {
+                    Ask(w, L("恢复到 " + when + "？", "Restore from " + when + "?"), L("设置会换回当时的，之后的记录会保留。", "Settings go back to that time. Later records are kept."), L("恢复", "Restore"), async delegate
+                    {
+                        back.IsEnabled = false; back.Content = L("正在恢复…", "Restoring…"); string err = null; await Task.Run(delegate { try { Installer.WithoutTray(store, delegate { store.Backup(dir); store.Restore(dir); }); } catch (Exception e) { err = e.Message; } });
+                        set.Load(); Lang.Load(set); if (err != null) MessageBox.Show(w, err, "WinRecap"); Restyle(); go("privacy");
+                    });
+                }); p.Children.Add(Row(null, when, null, back, 9));
+            }
+            var hidden = store.Hidden(); var seen = new Dictionary<string, AppUse>(); foreach (var d in store.LoadRange(DateTime.Today.AddDays(-30), DateTime.MaxValue)) foreach (var a in d.Apps) { if (a.Key == Day.HiddenKey || Category.SystemParts.Contains(a.Key)) continue; AppUse u; if (!seen.TryGetValue(a.Key, out u)) seen[a.Key] = u = new AppUse { Name = a.Value.Name }; u.Add(a.Value); }
             p.Children.Add(At(T(L("隐藏程序", "Hide programs"), 17, "Ink", true), 0, 30, 0, 0)); 
             foreach (string h in hidden.OrderBy(x => x)) { string k = h; p.Children.Add(Row(null, h, null, B(L("取消隐藏", "Unhide"), "Quiet", delegate { store.RemoveHidden(k); go("privacy"); }), 9)); }
             foreach (var a in seen.Where(x => !hidden.Contains(x.Key)).OrderByDescending(x => x.Value.Hours.Sum()).Take(30)) { string k = a.Key, n = Lang.Term(a.Value.Name); p.Children.Add(Row(null, n, null, B(L("隐藏", "Hide"), "Quiet", delegate { Ask(w, L("隐藏“" + n + "”？", "Hide " + n + "?"), L("历史记录里的名称会一并抹去，无法找回。", "The name is also removed from past records and cannot be brought back."), L("隐藏", "Hide"), delegate { store.AddHidden(k); store.PurgeHidden(store.Hidden()); go("privacy"); }); }), 9)); }

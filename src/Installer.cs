@@ -115,6 +115,13 @@ namespace WinRecap
             if (exe == null) return; // 报告窗口和弹窗没有后台任务，直接关掉
             foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe))) using (p) try { if (p.Id != Process.GetCurrentProcess().Id && Same(p.MainModule.FileName, exe)) { p.CloseMainWindow(); if (!p.WaitForExit(1500)) p.Kill(); p.WaitForExit(2000); } } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
         }
+        // 暂停采集器，做完再恢复；否则它会用内存里的记录覆盖刚恢复的文件
+        public static void WithoutTray(Store s, Action work)
+        {
+            bool tray = TrayRunning(s); if (tray) using (var q = QuitSignal(s)) q.Set(); for (int i = 0; i < 60 && TrayRunning(s); i++) Thread.Sleep(150);
+            if (TrayRunning(s)) throw new IOException(Lang.T("后台记录没有停下，请重试", "Recording did not stop. Try again"));
+            try { work(); } finally { if (tray) StartTray(s); }
+        }
         public static void StartTray(Store s)
         {
             if (!TrayRunning(s)) Process.Start(new ProcessStartInfo(Self, "--tray --data \"" + s.Root + "\"") { UseShellExecute = false });

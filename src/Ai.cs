@@ -100,6 +100,22 @@ namespace WinRecap
             Store.Swap(tmp, f);
         }
 
+        // 每个工具取用量更多的那份。取了备份就从备份的时间重新扫描，中间的用量不会漏
+        public static void Restore(Store from, Store to)
+        {
+            using (var m = new Mutex(false, @"Local\WinRecap-ai-" + Program.Id(to.Root)))
+            {
+                try { if (!m.WaitOne(60000)) throw new IOException(Lang.T("正在统计 AI 用量，请稍后再试", "AI usage is being updated. Try again later")); } catch (AbandonedMutexException) { }
+                try
+                {
+                    DateTime a, b; var old = Load(from, out a); var cur = Load(to, out b); if (old.Count == 0) return; Func<IEnumerable<AiUse>, double> size = x => x.Sum(u => u.Total + u.Rounds); var r = new List<AiUse>(); bool took = false;
+                    foreach (string t in old.Concat(cur).Select(u => u.Tool).Distinct()) { var x = old.Where(u => u.Tool == t).ToList(); var y = cur.Where(u => u.Tool == t).ToList(); bool use = size(x) > size(y); took |= use; r.AddRange(use ? x : y); }
+                    if (took) Save(to, r, cur.Count == 0 || a < b ? a : b);
+                }
+                finally { try { m.ReleaseMutex(); } catch (ApplicationException) { } }
+            }
+        }
+
         public static List<AiUse> Combine(List<AiUse> old, AiTally fresh)
         {
             var all = old.ToDictionary(u => u.Key);

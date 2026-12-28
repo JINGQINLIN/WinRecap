@@ -25,7 +25,7 @@ namespace WinRecap
             var w = new Window { Title = title, Width = Math.Max(640, Math.Min(1080, area.Width * .58)), Height = Math.Max(520, Math.Min(780, area.Height * .76)), MinWidth = 420, MinHeight = 400, WindowStyle = WindowStyle.None, WindowStartupLocation = WindowStartupLocation.CenterScreen, UseLayoutRounding = true };
             Action<bool> paint = d => w.Background = new SolidColorBrush(d ? Color.FromRgb(0x19, 0x19, 0x19) : Colors.White); paint(dark); Dress(w); WindowChrome.SetWindowChrome(w, new WindowChrome { CaptionHeight = 0, GlassFrameThickness = new Thickness(0, 0, 0, 1), CornerRadius = new CornerRadius(0), ResizeBorderThickness = new Thickness(5) });
             // 工具栏和窗口按钮都在页面里；四周留 4 像素用来拖动改变大小
-            var web = new WebHost(Path.Combine(store.Root, "webview"), file, dark, Look); var host = new Border { Child = web, Margin = new Thickness(4) }; w.Content = host; bool shared = false; web.Failed += delegate { Process.Start(file); w.Close(); }; // 没有运行时就退回默认浏览器
+            var web = new WebHost(Path.Combine(store.Root, "webview"), file, dark, Look, Accent.Of(set).Key); var host = new Border { Child = web, Margin = new Thickness(4) }; w.Content = host; bool shared = false; web.Failed += delegate { Process.Start(file); w.Close(); }; // 没有运行时就退回默认浏览器
             web.Message += m =>
             {
                 switch (m)

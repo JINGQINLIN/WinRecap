@@ -26,7 +26,7 @@ namespace WinRecap
     class Day
     {
         public const int Active = 0, Idle = 1, Switches = 2, Clicks = 3, Wheel = 4, Meters = 5, Copies = 6, Down = 7, Up = 8, Battery = 9, Sound = 10, Volume = 11, Mic = 12, Cam = 13, Cpu = 14, Mem = 15, LoadSecs = 16, Screens = 17, Usb = 18, Watch = 19, Fields = 20, MinFields = 10;
-        public const string HiddenKey = "(hidden)";
+        public const string HiddenKey = "(hidden)", SystemKey = "(system)";
         // 数据格式版本。旧列的含义和数量不能改，新数据用新的行类型；改了就加一，旧程序遇到更高的版本不会写入
         public const int Format = 2;
         public int ReadFormat = Format;
@@ -50,6 +50,12 @@ namespace WinRecap
             AppUse a;
             if (!Apps.TryGetValue(key, out a)) Apps[key] = a = new AppUse { Name = name, Hint = hint };
             return a;
+        }
+
+        // 显示时把零碎的系统程序并成一项；文件里仍是原样。用户自己分过类的不动
+        public void Tidy(IDictionary<string, string> custom)
+        {
+            foreach (string k in Apps.Keys.Where(k => Category.SystemParts.Contains(k) && !custom.ContainsKey(k)).ToList()) { AppUse a = Apps[k]; Apps.Remove(k); App(SystemKey, "系统组件", "").Add(a); }
         }
 
         // 把指定程序并入“已隐藏”，名称不再保留
@@ -189,15 +195,28 @@ namespace WinRecap
         // 更新前留一份记录和设置，目录结构和数据目录相同，复制回去就能恢复。隐藏程序和删除记录时，备份里的也一起处理
         const int KeepBackups = 3;
         public string BackupDir { get { return Pick("备份", "Backups"); } }
-        List<string> Backups() { return Directory.Exists(BackupDir) ? Directory.GetDirectories(BackupDir).OrderBy(x => x, StringComparer.Ordinal).ToList() : new List<string>(); }
-        public void Backup()
+        public List<string> Backups() { return Directory.Exists(BackupDir) ? Directory.GetDirectories(BackupDir).OrderBy(x => x, StringComparer.Ordinal).ToList() : new List<string>(); }
+        public void Backup(string keep = null)
         {
             if (!File.Exists(SettingsFile) || !Directory.Exists(DataDir)) return; // 还没开始用
             string to = Path.Combine(BackupDir, DateTime.Now.ToString("yyyy-MM-dd_HHmmss", CultureInfo.InvariantCulture)), tmp = to + ".tmp"; Directory.CreateDirectory(Path.Combine(tmp, "data"));
             foreach (string f in new[] { SettingsFile, HideFile, CategoryFile }.Where(File.Exists)) File.Copy(f, Path.Combine(tmp, Path.GetFileName(f)), true);
             foreach (string f in Directory.GetFiles(DataDir, "*.tsv")) File.Copy(f, Path.Combine(tmp, "data", Path.GetFileName(f)), true);
             if (Directory.Exists(to)) Directory.Delete(to, true); Directory.Move(tmp, to);
-            var all = Backups(); foreach (string b in all.Take(all.Count - KeepBackups)) try { Directory.Delete(b, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            var all = Backups(); foreach (string b in all.Take(all.Count - KeepBackups).Where(b => b != keep)) try { Directory.Delete(b, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+        public static DateTime? BackupTime(string dir) { DateTime t; return DateTime.TryParseExact(Path.GetFileName(dir), "yyyy-MM-dd_HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) ? t : (DateTime?)null; }
+
+        // 恢复只补不减：同一天取记录更完整的那份，备份之后的日子不受影响；已隐藏的程序仍然隐藏
+        public void Restore(string dir)
+        {
+            var b = new Store(dir); var old = new Settings(b.SettingsFile); int format; if (int.TryParse(old.Get("format", ""), out format) && format > Day.Format) throw new InvalidOperationException(Lang.T("这份备份由更新版本的 WinRecap 保存，请先更新程序。", "This backup was saved by a newer version of WinRecap. Update the program first."));
+            Create(); Func<Day, double> total = d => d.Hours.Sum(h => h[Day.Active] + h[Day.Idle]);
+            foreach (Day d in b.LoadRange(DateTime.MinValue, DateTime.MaxValue)) if (total(d) > total(Load(d.Date))) Save(d);
+            Ai.Restore(b, this);
+            if (File.Exists(b.CategoryFile)) File.Copy(b.CategoryFile, CategoryFile, true); foreach (string h in b.Hidden()) AddHidden(h); var hidden = Hidden(); if (hidden.Count > 0) PurgeHidden(hidden);
+            // 运行状态保持现在的，否则会重复生成报告或重复提醒
+            var state = new[] { "done.", "notify", "update.latest", "update.checked", "wiped", "ai.since", "format" }; var pairs = old.Keys.Where(k => !state.Any(k.StartsWith)).SelectMany(k => new[] { k, old.Get(k, "") }).ToArray(); if (pairs.Length > 0) new Settings(SettingsFile).Set(pairs);
         }
     }
 
@@ -205,8 +224,10 @@ namespace WinRecap
     {
         public static readonly string[] Names = { "开发", "浏览", "沟通", "办公", "创作", "影音", "游戏", "工具", "其他" };
         static readonly Dictionary<string, string> Map = new Dictionary<string, string>();
+        public static readonly HashSet<string> SystemParts = new HashSet<string>("shellhost shellexperiencehost startmenuexperiencehost searchhost searchapp searchui applicationframehost openwith pickerhost credentialuibroker consent lockapp logonui winlogon textinputhost ctfmon rundll32 dllhost sihost taskhostw runtimebroker backgroundtaskhost smartscreen werfault dwm csrss conhost userinit useroobebroker systemsettingsbroker systemsettingsadminflows".Split(' ').Select(n => n + ".exe"));
         static Category()
         {
+            Map[Day.SystemKey] = "工具";
             Add("开发", "code devenv rider64 idea64 pycharm64 webstorm64 clion64 goland64 cursor windsurf trae windowsterminal wt openconsole cmd powershell pwsh powershell_ise mintty git-bash sublime_text notepad++ android-studio studio64 docker_desktop postman dbeaver navicat datagrip64 claude codex unity unrealeditor vmware virtualbox githubdesktop sourcetree fork hbuilderx wechatdevtools matlab rstudio arduino_ide");
             Add("浏览", "chrome msedge firefox brave opera vivaldi arc 360se 360chrome 360chromex qqbrowser sogouexplorer quark zen iexplore doubao chatgpt perplexity");
             Add("沟通", "weixin wechat wechatappex qq tim dingtalk feishu lark wxwork telegram discord slack teams ms-teams zoom wemeetapp outlook olk thunderbird foxmail whatsapp skype signal");
