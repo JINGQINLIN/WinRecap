@@ -11,6 +11,20 @@ using System.Threading;
 
 namespace WinRecap
 {
+    // 更新内容。软件里的窗口和 GitHub 发布页用同一份 changes.txt，每行是“中文|英文”
+    class Change
+    {
+        public string Version; public List<string> Lines = new List<string>();
+        public static List<Change> All()
+        {
+            var r = new List<Change>(); using (var s = new StreamReader(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("changes.txt"), Encoding.UTF8))
+                for (string l; (l = s.ReadLine()) != null;) { l = l.Trim(); if (l.StartsWith("## ")) r.Add(new Change { Version = l.Substring(3) }); else if (l != "" && r.Count > 0) { string[] f = l.Split('|'); r[r.Count - 1].Lines.Add(Lang.T(f[0], f[f.Length - 1])); } }
+            return r;
+        }
+        // 上次看过的版本之后的内容；不知道看到哪里时只给当前版本
+        public static List<Change> Since(string seen) { Version v; return System.Version.TryParse(seen, out v) ? All().Where(c => new Version(c.Version) > v).ToList() : All().Take(1).ToList(); }
+    }
+
     // 检查和下载新版本。整个程序只有这个文件会联网，只从下面的地址下载，不上传任何内容。
     static class Updater
     {

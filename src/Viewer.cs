@@ -53,10 +53,10 @@ namespace WinRecap
         [DllImport("gdi32.dll")] static extern IntPtr CreateSolidBrush(int color);
         [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
 
-        IntPtr child; IController controller; IWebView view; IEnvironmentReady environmentReady; IControllerReady controllerReady; string page; readonly string data, query; readonly int back; bool closed;
+        IntPtr child; IController controller; IWebView view; IEnvironmentReady environmentReady; IControllerReady controllerReady; readonly string page; readonly string data, query; readonly int back; bool closed;
         IMessageReady messageReady; public event Action Failed; public event Action<string> Message;
         // 底色和报告页面一致，加载期间不会闪白。look 是用户指定的外观，跟随系统时为空
-        public WebHost(string dataDir, string file, bool dark, string look, string accent) { data = dataDir; page = file; back = dark ? 0x191919 : 0xFFFFFF; query = "?" + (look == "" ? "" : look + "&") + accent; }
+        public WebHost(string dataDir, string file, bool dark, string look, string accent, bool play) { data = dataDir; page = file; back = dark ? 0x191919 : 0xFFFFFF; query = "?" + (look == "" ? "" : look + "&") + accent + (play ? "&play" : ""); }
 
         static string Runtime()
         {
@@ -94,7 +94,6 @@ namespace WinRecap
             s.SetHostObjects(0); s.SetStatusBar(0); s.SetDevTools(0); s.SetContextMenus(0); var s8 = s as ISettings8; if (s8 != null) s8.SetReputationCheck(0); // 关闭 SmartScreen 联网检查，报告是本机生成的
             Fit(); view.Navigate(Url(page));
         }
-        public void Navigate(string file) { page = file; if (view != null) view.Navigate(Url(file)); }
         string Url(string file) { return new Uri(file).AbsoluteUri + query + "#" + Lang.Code; } // 报告里有两种语言，按软件的设置打开
         void Fit() { RECT r; if (controller != null && GetClientRect(child, out r)) controller.SetBounds(r); }
         protected override void OnWindowPositionChanged(Rect r) { base.OnWindowPositionChanged(r); Fit(); }

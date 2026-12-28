@@ -142,7 +142,7 @@ namespace WinRecap
                 var cur = new Dictionary<string, long[]>();
                 foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
                 {
-                    if (n.OperationalStatus != OperationalStatus.Up || n.NetworkInterfaceType == NetworkInterfaceType.Loopback || n.NetworkInterfaceType == NetworkInterfaceType.Tunnel || n.NetworkInterfaceType == NetworkInterfaceType.Ppp || IsVirtual(n.Description)) continue;
+                    if (!RealAdapter(n)) continue;
                     var s = n.GetIPStatistics(); var v = new[] { s.BytesReceived, s.BytesSent }; long[] o; cur[n.Id] = v;
                     if (!record || !net.TryGetValue(n.Id, out o)) continue;
                     if (v[0] >= o[0]) h[Day.Down] += (v[0] - o[0]) / 1048576.0;
@@ -152,6 +152,7 @@ namespace WinRecap
             }
             catch (NetworkInformationException) { }
         }
+        public static bool RealAdapter(NetworkInterface n) { return n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel && n.NetworkInterfaceType != NetworkInterfaceType.Ppp && !IsVirtual(n.Description); }
         static bool IsVirtual(string d)
         {
             d = d.ToLowerInvariant(); return new[] { "virtual", "vmware", "hyper-v", "tap-", "wintun", "tunnel", "vpn", "wireguard", "filter", "qos", "wfp" }.Any(d.Contains);

@@ -28,9 +28,11 @@ WinRecap lives in the system tray. Left-click opens the main window, right-click
 
 Reports are written at 9 am after the period ends, so the weekly one arrives on Monday. A notification then pops up in the bottom right corner, or waits if the PC is locked or something is full screen.
 
-Each report comes as two files: the full version, and one for sharing with program names, AI tool names, model names and hardware models removed.
-
 Data is stored in `WinRecap` under your user folder. Two files there are meant to be edited by hand. `categories.txt` corrects program categories, one per line, such as `myapp.exe=Office`. Programs listed in `hidden.txt` are merged into a single "hidden" entry, in past records too.
+
+The yearly report has a Recap that plays your year full screen, from your PC persona to your latest night, and lets you save the cards you like as images.
+
+The Performance page shows live CPU, GPU, memory, disk and network activity, along with your PC's specifications.
 
 You can also generate the report for any period from the command line:
 

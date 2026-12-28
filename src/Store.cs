@@ -216,7 +216,7 @@ namespace WinRecap
             Ai.Restore(b, this);
             if (File.Exists(b.CategoryFile)) File.Copy(b.CategoryFile, CategoryFile, true); foreach (string h in b.Hidden()) AddHidden(h); var hidden = Hidden(); if (hidden.Count > 0) PurgeHidden(hidden);
             // 运行状态保持现在的，否则会重复生成报告或重复提醒
-            var state = new[] { "done.", "notify", "update.latest", "update.checked", "wiped", "ai.since", "format" }; var pairs = old.Keys.Where(k => !state.Any(k.StartsWith)).SelectMany(k => new[] { k, old.Get(k, "") }).ToArray(); if (pairs.Length > 0) new Settings(SettingsFile).Set(pairs);
+            var state = new[] { "done.", "notify", "update.latest", "update.checked", "wiped", "ai.since", "format", "seen" }; var pairs = old.Keys.Where(k => !state.Any(k.StartsWith)).SelectMany(k => new[] { k, old.Get(k, "") }).ToArray(); if (pairs.Length > 0) new Settings(SettingsFile).Set(pairs);
         }
     }
 

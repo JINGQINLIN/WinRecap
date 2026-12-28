@@ -1,0 +1,18 @@
+## 0.5.0
+年度回顾：全屏播放这一年，喜欢的卡片可以存成图片|Yearly recap: play your year full screen and save the cards you like
+使用人格和成就|PC persona and badges
+性能页：实时状态和电脑配置|Performance page: live status and PC specifications
+报告合成一页，旧报告也会换上新界面|Reports are now a single page, and old ones get the new look too
+可以删除报告|Reports can be deleted
+更有弹性的动画|Springier animations
+更清爽的设置|Tidier settings
+
+## 0.4.2
+一键更新，更新前自动备份|One-click updates, with a backup taken first
+可以从备份恢复|Restore from a backup
+设置页，外观和主题色|Settings page, appearance and accent colours
+零碎的系统程序合并显示|Small system programs are shown as one
+修复窗口打开时闪一下灰底|Fixed a grey flash when windows open
+
+## 0.4.0
+第一个版本|First release

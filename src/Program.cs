@@ -11,7 +11,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("WinRecap")]
 [assembly: AssemblyProduct("WinRecap")]
 [assembly: AssemblyDescription("WinRecap")]
-[assembly: AssemblyVersion("0.4.2.0")]
+[assembly: AssemblyVersion("0.5.0.0")]
 
 namespace WinRecap
 {
@@ -48,7 +48,7 @@ namespace WinRecap
                 if (args.Contains("--tray")) return Tray(store);
                 if (cmd == "" || cmd == "ui") return Ui.Run(store, cmd == "ui" && args.Length > 1 && !args[1].StartsWith("--") ? args[1] : "overview", cmd == "");
                 if (cmd == "toast" && args.Length > 1) return Ui.RunToast(store, args[1].Split(','));
-                if (cmd == "view" && args.Length > 1) return Ui.RunView(store, args[1]);
+                if (cmd == "view" && args.Length > 1) return Ui.RunView(store, args[1], args.Contains("--play"));
                 if (cmd == "uninstall")
                 {
                     if (Installer.Relaunch(args)) return 0;
@@ -119,7 +119,7 @@ namespace WinRecap
             }
             if (days.Count == 0 && sys.Awake.Count == 0 && sys.Battery.Count == 0 && (ai == null || ai.Rows.Count == 0)) return null;
             bool own = dir == null; if (own) { store.Create(); dir = store.ReportDir; }
-            var e = new ReportEntry { Key = p.Key, KindName = p.Name, Title = p.Title, File = Path.GetFullPath(Report.Write(dir, p, now, days, prev, sys, ai, custom)), Created = now.ToString("yyyy-MM-dd HH:mm"), Headline = Report.Headline(days, prev, sys), Partial = now < p.End };
+            var e = new ReportEntry { Key = p.Key, KindName = p.Name, Title = p.Title, File = Path.GetFullPath(Report.Write(dir, p, now, days, prev, sys, ai, custom)), Created = now.ToString("yyyy-MM-dd HH:mm"), Headline = Report.Headline(p, days, prev, sys), Partial = now < p.End };
             if (own) ReportIndex.Add(store, e); return e;
         }
 

@@ -17,7 +17,6 @@ Monthly_*.html
 Quarterly_*.html
 Yearly_*.html
 !/docs/demo/*.html
-/docs/demo/*_分享版.html
 
 *.wav
 *.mp4

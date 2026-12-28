@@ -27,7 +27,7 @@ namespace WinRecap
             Task.Run(job).ContinueWith(t =>
             {
                 go.IsEnabled = true; F<Button>(w, "Close").IsEnabled = true; if (t.Exception != null) { F<StackPanel>(w, "Options").IsEnabled = true; dial.BeginAnimation(Dial.GrowProperty, null); go.Content = L("重试", "Try again"); F<TextBlock>(w, "Sub").Text = t.Exception.InnerException.Message; return; }
-                dial.BeginAnimation(Dial.GrowProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(600)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } }); done();
+                dial.BeginAnimation(Dial.GrowProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(600))); done();
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 

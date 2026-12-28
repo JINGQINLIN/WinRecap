@@ -42,10 +42,12 @@ static class Tests
         var a1 = new Settings(s.SettingsFile); var a2 = new Settings(s.SettingsFile); a1.Set("plan.time", "18:20"); a2.Set("paused", "1"); a1.Load(); Check("two processes do not overwrite each other", a1.Time == new TimeSpan(18, 20, 0) && a1.On("paused", false));
         Check("sensitive scopes are off by default", !a1.Scope("meeting") && !a1.Scope("files") && a1.Scope("apps"));
         string app = Path.Combine(root, "app"); Installer.Write(new byte[] { 1 }, app); Installer.Write(new byte[] { 2, 3 }, app); Check("install replaces the old program", File.ReadAllBytes(Path.Combine(app, "WinRecap.exe")).Length == 2 && Directory.GetFiles(app).Length == 1);
-        Directory.CreateDirectory(s.ReportDir); File.WriteAllText(Path.Combine(s.ReportDir, "r.html"), ""); foreach (string hl in new[] { "旧", "新" }) ReportIndex.Add(s, new ReportEntry { Key = "2026-W01", KindName = "周报", Title = "t", File = Path.Combine(s.ReportDir, "r.html"), Created = "2026-01-05 09:00", Headline = hl });
+        Directory.CreateDirectory(s.ReportDir); File.WriteAllText(Path.Combine(s.ReportDir, "r.html"), "not a report"); foreach (string hl in new[] { "旧", "新" }) ReportIndex.Add(s, new ReportEntry { Key = "2026-W01", KindName = "周报", Title = "t", File = Path.Combine(s.ReportDir, "r.html"), Created = "2026-01-05 09:00", Headline = hl });
         Check("report index replaces the same period", ReportIndex.Load(s).Count == 1 && ReportIndex.Load(s)[0].Headline == "新");
         Check("trailing slash in the data path is harmless", new Store(root + "\\").Root == root && Program.Id(new Store(root + "\\").Root) == Program.Id(root));
         File.AppendAllText(Path.Combine(s.ReportDir, "index.tsv"), "x\" --evil\t周报\tt\tr.html\t2027\th\t0\n"); Check("tampered report entries are ignored", ReportIndex.Load(s).Count == 1);
+        string rep = Path.Combine(s.ReportDir, "r.html"); Report.Refresh(rep); Check("unknown files are not rewritten", File.ReadAllText(rep) == "not a report");
+        ReportIndex.Remove(s, ReportIndex.Load(s)[0]); Check("a report can be deleted", !File.Exists(rep) && ReportIndex.Load(s).Count == 0);
         s.DeleteData(); Check("delete removes all records", Directory.GetFiles(s.DataDir).Length == 0);
     }
 
@@ -70,11 +72,23 @@ static class Tests
     static void Reports()
     {
         var days = Demo.Days(2026); var sys = Demo.System(2026); var year = Period.Of(PeriodKind.year, new DateTime(2026, 1, 1)); DateTime now = new DateTime(2027, 1, 2); var none = new List<Day>(); var ai = Demo.AiData(year, days); days[0].App("evil.exe", "</script><img src=x>", "").Hours[1] = 500;
-        string full = Report.Build(year, now, days, none, sys, ai, null, false), share = Report.Build(year, now, days, none, sys, ai, null, true);
+        string full = Report.Build(year, now, days, none, sys, ai, null);
         Check("full report has names", full.Contains("Visual Studio Code"));
         Check("report carries every accent", Accent.All.All(x => full.Contains(x.Ramp[0].ToLowerInvariant())) && !full.Contains("__"));
+        var few = new Day("2026-03-10"); few.Hours[9][Day.Active] = 3600; var est = new SystemHistory(); foreach (string k in new[] { "2026-03-08", "2026-03-10" }) { var hs = new double[24]; hs[9] = 60; est.Awake[k] = hs; } var march = Period.Of(PeriodKind.month, new DateTime(2026, 3, 1));
+        Check("screen time only fills in before the first record", Report.Headline(march, new List<Day> { few }, none, est) == "mixed|120" && Report.Headline(march, new List<Day> { few }, none, new SystemHistory()) == "used|60|0" && Report.Headline(march, "mixed|120") == "和电脑相处 2 小时");
         Check("names are escaped", !full.Contains("<img src=x>"));
-        Check("share report has no names", new[] { "Visual Studio Code", "code.exe", "微信", "星海旅人", "evil", "example-sync", "示例处理器", "Claude", "claude-opus", "gpt-6", "Cursor", "豆包" }.All(x => !share.Contains(x)));
+        Check("only yearly reports carry the recap", full.Contains("const Recap=") && !full.Contains("__RECAP__") && !Report.Build(Period.Of(PeriodKind.month, new DateTime(2026, 5, 1)), now, days, none, sys, ai, null).Contains("const Recap="));
+        string kept = Path.Combine(Path.GetTempPath(), "winrecap-old-" + Guid.NewGuid().ToString("N") + ".html"); int da = full.IndexOf("<script id=\"data\""); string body = full.Substring(da, full.IndexOf("</script>", da) - da);
+        try { File.WriteAllText(kept, "<title>年报 · 2026 年</title><p>old look</p>" + body + "</script>"); Report.Refresh(kept); string redone = File.ReadAllText(kept); Check("old reports get the new look and keep their data", redone.Contains(body) && !redone.Contains("old look") && redone.Contains("const Recap=") && redone.Contains("<title>年报 · 2026 年</title>")); } finally { File.Delete(kept); }
+        string cards = Path.Combine(Path.GetTempPath(), "winrecap-card-" + Guid.NewGuid().ToString("N")), at = Path.Combine(cards, "r.html"), dir = Report.CardDir(at, "2026"), png = Convert.ToBase64String(new byte[] { 0x89, 80, 78, 71, 13, 10, 26, 10, 0 });
+        try
+        {
+            Directory.CreateDirectory(dir); File.WriteAllText(Path.Combine(dir, "09.png"), ""); File.WriteAllText(Path.Combine(dir, "mine.png"), "");
+            Check("cards are saved next to the report", Report.SaveCard(at, "card:2026:01:" + png) && Report.SaveCard(at, "card:2026:02:" + png) && string.Join(",", Directory.GetFiles(dir).Select(Path.GetFileName).OrderBy(x => x)) == "01.png,02.png,mine.png");
+            Check("odd card messages are refused", new[] { "card:..\\x:01:" + png, "card:2026:1/:" + png, "card:2026:03:!!", "card:2026:03:" + Convert.ToBase64String(new byte[20]), "card:" }.All(m => !Report.SaveCard(at, m)) && Directory.GetFiles(cards, "*", SearchOption.AllDirectories).Length == 3);
+        }
+        finally { Clean(cards); }
         Check("report cannot load anything", full.Contains("default-src 'none'") && !full.Contains("http://") && !full.Contains("https://"));
         var custom = new Dictionary<string, string> { { "code.exe", "办公" } };
         Check("custom category", Category.Of("code.exe", "", custom) == "办公" && Category.Of("code.exe", "", null) == "开发" && Category.Of("x.exe", "game", null) == "游戏");
@@ -185,6 +199,8 @@ static class Tests
     static void Updates()
     {
         string real = Updater.Base; Check("updates come from the project's own releases", real == "https://github.com/JINGQINLIN/WinRecap/releases/");
+        var notes = Change.All(); Check("this version has release notes", notes[0].Version == Installer.Version && notes.All(c => c.Lines.Count > 0)); Check("only unseen notes are shown", Change.Since("0.4.2").All(c => new Version(c.Version) > new Version("0.4.2")) && Change.Since(Installer.Version).Count == 0 && Change.Since("").Count == 1);
+        Lang.Only("en"); try { Check("release notes are translated", Change.All().SelectMany(c => c.Lines).All(l => l.All(x => x < 0x3000))); } finally { Lang.Only("zh"); }
         Check("version numbers are strict", Updater.Newer("99.0.0") && !Updater.Newer(Installer.Version) && !Updater.Newer("0.0.1") && !Updater.Newer("99.0") && !Updater.Newer("99.0.0/../x") && !Updater.Newer(null));
         var web = new System.Net.HttpListener(); int port = 0; for (int i = 0; port == 0; i++) try { int p = 20000 + new Random().Next(20000); web.Prefixes.Clear(); web.Prefixes.Add("http://localhost:" + p + "/"); web.Start(); port = p; } catch (System.Net.HttpListenerException) { if (i == 5) throw; web = new System.Net.HttpListener(); }
         byte[] file = { 1, 2, 3 }; string sums = "", where = "tag/v99.0.0"; var asked = new List<string>();

@@ -16,26 +16,27 @@ namespace WinRecap
     static partial class Ui
     {
         public static void Launch(string args) { Process.Start(new ProcessStartInfo(Installer.Self, args + " --data \"" + store.Root + "\"") { UseShellExecute = false }); }
-        static void ShowReport(ReportEntry e) { Launch("view " + e.Key); }
+        static void ShowReport(ReportEntry e, bool play = false) { Launch("view " + e.Key + (play ? " --play" : "")); }
 
         // ---------- 报告窗口 ----------
-        public static Window Report_(string file, string title)
+        public static Window Report_(string file, string title, bool play = false)
         {
-            string share = ReportIndex.ShareFile(file); var area = SystemParameters.WorkArea; // 大小跟随屏幕，留出桌面
+            var area = SystemParameters.WorkArea; // 大小跟随屏幕，留出桌面
             var w = new Window { Title = title, Width = Math.Max(640, Math.Min(1080, area.Width * .58)), Height = Math.Max(520, Math.Min(780, area.Height * .76)), MinWidth = 420, MinHeight = 400, WindowStyle = WindowStyle.None, WindowStartupLocation = WindowStartupLocation.CenterScreen, UseLayoutRounding = true };
             Action<bool> paint = d => w.Background = new SolidColorBrush(d ? Color.FromRgb(0x19, 0x19, 0x19) : Colors.White); paint(dark); Dress(w); WindowChrome.SetWindowChrome(w, new WindowChrome { CaptionHeight = 0, GlassFrameThickness = new Thickness(0, 0, 0, 1), CornerRadius = new CornerRadius(0), ResizeBorderThickness = new Thickness(5) });
             // 工具栏和窗口按钮都在页面里；四周留 4 像素用来拖动改变大小
-            var web = new WebHost(Path.Combine(store.Root, "webview"), file, dark, Look, Accent.Of(set).Key); var host = new Border { Child = web, Margin = new Thickness(4) }; w.Content = host; bool shared = false; web.Failed += delegate { Process.Start(file); w.Close(); }; // 没有运行时就退回默认浏览器
+            var web = new WebHost(Path.Combine(store.Root, "webview"), file, dark, Look, Accent.Of(set).Key, play); var host = new Border { Child = web, Margin = new Thickness(4) }; w.Content = host; web.Failed += delegate { Process.Start(file); w.Close(); }; // 没有运行时就退回默认浏览器
             web.Message += m =>
             {
+                if (m.StartsWith("card:")) { try { Report.SaveCard(file, m); } catch (IOException e) { MessageBox.Show(w, e.Message, "WinRecap"); } catch (UnauthorizedAccessException e) { MessageBox.Show(w, e.Message, "WinRecap"); } return; }
+                if (m.StartsWith("cards:")) { string at = Report.CardDir(file, m.Substring(6)); if (System.Text.RegularExpressions.Regex.IsMatch(m, "^cards:[0-9]{4}$") && Directory.Exists(at)) Process.Start(Native.Explorer, "\"" + at + "\""); return; }
                 switch (m)
                 {
                     case "min": w.WindowState = WindowState.Minimized; break;
                     case "max": w.WindowState = w.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; break;
                     case "close": w.Close(); break;
                     case "drag": Native.ReleaseCapture(); Native.SendMessage(new WindowInteropHelper(w).Handle, 0xA1, (IntPtr)2, IntPtr.Zero); break;
-                    case "share": if (File.Exists(share)) { shared = !shared; web.Navigate(shared ? share : file); } break;
-                    case "folder": Process.Start(Native.Explorer, "/select,\"" + (shared ? share : file) + "\""); break;
+                    case "folder": Process.Start(Native.Explorer, "/select,\"" + file + "\""); break;
                     case "dark": case "light": paint(m == "dark"); break;
                 }
             };
@@ -58,8 +59,8 @@ namespace WinRecap
             w.SourceInitialized += delegate { IntPtr h = new WindowInteropHelper(w).Handle; Native.SetWindowLong(h, -20, Native.GetWindowLong(h, -20) | 0x08000000 | 0x80); }; // 不抢焦点，不进 Alt+Tab
             w.Loaded += delegate
             {
-                var r = SystemParameters.WorkArea; w.Left = r.Right - w.ActualWidth + 4; w.Top = r.Bottom - w.ActualHeight + 4; life.Start(); dial.Animate(); if (!animate) return; var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-                b.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260))); move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(56, 0, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
+                var r = SystemParameters.WorkArea; w.Left = r.Right - w.ActualWidth + 4; w.Top = r.Bottom - w.ActualHeight + 4; life.Start(); dial.Animate(); if (!animate) return;
+                b.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260))); move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(120, 0, TimeSpan.FromMilliseconds(760)) { EasingFunction = new Spring() });
             };
             return w;
         }
@@ -67,13 +68,13 @@ namespace WinRecap
         public static int RunToast(Store s, string[] keys)
         {
             var made = ReportIndex.Load(s).Where(x => keys.Contains(x.Key)).ToList(); if (made.Count == 0) return 0; Setup(s); bool one = made.Count == 1;
-            var w = Toast(one ? made[0].KindName + L("好了", " ready") : made.Count + L(" 份报告好了", " reports ready"), one ? made[0].Title + "\n" + made[0].Summary : string.Join(Lang.Sep, made.Select(x => x.KindName)), delegate { if (one) ShowReport(made[0]); else Launch("ui reports"); }, delegate { set.Set("notify", string.Join(",", keys), "notify.after", DateTime.Now.AddHours(1).ToString("s")); });
+            var w = Toast(one ? made[0].KindName + L("好了", " ready") : made.Count + L(" 份报告好了", " reports ready"), one ? made[0].Title + "\n" + made[0].Summary : string.Join(Lang.Sep, made.Select(x => x.KindName)), delegate { var year = made.FirstOrDefault(x => x.Key.Length == 4); if (one || year != null) ShowReport(year ?? made[0], year != null); else Launch("ui reports"); }, delegate { set.Set("notify", string.Join(",", keys), "notify.after", DateTime.Now.AddHours(1).ToString("s")); });
             w.Closed += delegate { App.Shutdown(); }; App.Run(w); return 0;
         }
-        public static int RunView(Store s, string key)
+        public static int RunView(Store s, string key, bool play)
         {
-            var e = ReportIndex.Load(s).FirstOrDefault(x => x.Key == key); string file = e != null ? e.File : File.Exists(key) ? Path.GetFullPath(key) : null; if (file == null) throw new FileNotFoundException(L("找不到这份报告", "This report could not be found")); s.Create(); Setup(s);
-            var w = Report_(file, e != null ? e.KindName + " · " + e.Title : Path.GetFileNameWithoutExtension(file).Replace('_', ' ')); w.Closed += delegate { App.Shutdown(); }; App.Run(w); return 0;
+            var e = ReportIndex.Load(s).FirstOrDefault(x => x.Key == key); string file = e != null ? e.File : File.Exists(key) ? Path.GetFullPath(key) : null; if (file == null) throw new FileNotFoundException(L("找不到这份报告", "This report could not be found")); s.Create(); Setup(s); if (e != null) try { Report.Refresh(file); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            var w = Report_(file, e != null ? e.KindName + " · " + e.Title : Path.GetFileNameWithoutExtension(file).Replace('_', ' '), play); w.Closed += delegate { App.Shutdown(); }; App.Run(w); return 0;
         }
 
         // 时间输入：可直接键入，也可用上下键或滚轮每次调整 30 分钟
