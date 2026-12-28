@@ -19,14 +19,14 @@ namespace WinRecap
         readonly Store store; readonly Settings set; readonly EventWaitHandle quit;
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 1000 };
         readonly NotifyIcon tray = new NotifyIcon();
-        readonly ToolStripMenuItem pause = new ToolStripMenuItem(), open = new ToolStripMenuItem(), exit = new ToolStripMenuItem();
+        readonly ToolStripMenuItem pause = new ToolStripMenuItem(), open = new ToolStripMenuItem(), exit = new ToolStripMenuItem(), update = new ToolStripMenuItem();
         readonly SoundMeter sound = new SoundMeter();
         readonly double metersPerPixel = Native.MetersPerPixel();
         readonly int headerSize = 8 + 2 * IntPtr.Size;
         readonly IntPtr rawBuffer = Marshal.AllocHGlobal(256);
 
         Day day; HashSet<string> hidden; DateTime hiddenStamp; string wiped;
-        bool sApps, sInput, sSound, sNet, sLoad, sDevice, sMeeting, sAi; DateTime lastAi = DateTime.MinValue;
+        bool sApps, sInput, sSound, sNet, sLoad, sDevice, sMeeting, sAi; DateTime lastAi = DateTime.MinValue, lastCheck = DateTime.MinValue;
         readonly DateTime started = DateTime.UtcNow; DateTime lastTick = DateTime.UtcNow, lastSave = DateTime.UtcNow, lastSlow = DateTime.MinValue, lastCopy = DateTime.MinValue;
         bool locked, paused, onBattery, multiScreen;
         IntPtr fgWindow; uint fgPid; string key, name, hint, runKey; double run;
@@ -43,6 +43,7 @@ namespace WinRecap
             var menu = new ContextMenuStrip();
             open.Click += delegate { Ui("overview"); }; open.Font = new Font(menu.Font, FontStyle.Bold); menu.Items.Add(open);
             pause.Click += delegate { set.Set("paused", paused ? "0" : "1"); Apply(); }; menu.Items.Add(pause);
+            update.Click += delegate { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "update --data \"" + store.Root + "\"") { UseShellExecute = false }); }; menu.Items.Add(update);
             menu.Items.Add(new ToolStripSeparator()); exit.Click += delegate { Application.Exit(); }; menu.Items.Add(exit);
             tray.ContextMenuStrip = menu; tray.MouseClick += delegate(object o, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Ui("overview"); };
             Apply(); tray.Visible = true;
@@ -66,7 +67,7 @@ namespace WinRecap
                 if (input) Native.AddClipboardFormatListener(Handle); else Native.RemoveClipboardFormatListener(Handle); // 只收到“变化了”的通知，不读取内容
             }
             if (!sSound) sound.Release(); soundAge = 0; if (!sNet) net.Clear();
-            paused = set.On("paused", false); Lang.Load(set); open.Text = Lang.T("打开 WinRecap", "Open WinRecap"); exit.Text = Lang.T("退出", "Quit"); pause.Text = paused ? Lang.T("继续记录", "Resume recording") : Lang.T("暂停记录", "Pause recording"); runKey = null;
+            paused = set.On("paused", false); Lang.Load(set); open.Text = Lang.T("打开 WinRecap", "Open WinRecap"); exit.Text = Lang.T("退出", "Quit"); pause.Text = paused ? Lang.T("继续记录", "Resume recording") : Lang.T("暂停记录", "Pause recording"); runKey = null; string v = Updater.Available(set); update.Visible = v != null; update.Text = Lang.T("更新到 ", "Update to ") + v;
             string w = set.Get("wiped", ""); if (w != wiped) { wiped = w; day = new Day(Today()); }
             tray.Text = "WinRecap · " + (paused ? Lang.T("已暂停", "Paused") : Lang.T("正在记录", "Recording")); Icon old = tray.Icon; tray.Icon = Brand.Icon(paused); if (old != null) old.Dispose();
         }
@@ -90,6 +91,7 @@ namespace WinRecap
             if ((utc - lastSave).TotalSeconds >= 60 || lastSave > utc) { SaveNow(); Reports(now); }
             FinishJob(); if ((utc - started).TotalSeconds > 45) Notify(now); // 刚开机时先不打扰
             if (sAi && !paused && (utc - lastAi).TotalHours >= 6 && (utc - started).TotalSeconds > 90) { lastAi = utc; using (Process.Start(new ProcessStartInfo(Application.ExecutablePath, "ai --data \"" + store.Root + "\"") { UseShellExecute = false })) { } } // 单独进程，读完即退
+            if (set.On("update.auto", true) && (utc - lastCheck).TotalHours >= 6 && (utc - started).TotalSeconds > 120) CheckUpdate(utc, now);
             if (dt <= 0 || dt > 5 || !on) { runKey = null; return; } // dt 过大说明刚从睡眠恢复
 
             double[] h = day.Hours[now.Hour]; double level;
@@ -104,6 +106,13 @@ namespace WinRecap
             AppUse a = day.App(key, name, hint); a.Hours[now.Hour] += dt;
             if (key != runKey) { if (runKey != null) h[Day.Switches]++; a.Opens++; runKey = key; run = 0; }
             run += dt; if (run > a.Longest) a.Longest = run;
+        }
+
+        // 每天一次，由单独的进程联网，采集器自己从不联网。没连上时 6 小时后再试
+        void CheckUpdate(DateTime utc, DateTime now)
+        {
+            lastCheck = utc; DateTime last; if (DateTime.TryParse(set.Get("update.checked", ""), out last) && last <= now && (now - last).TotalHours < 20) return;
+            using (Process.Start(new ProcessStartInfo(Application.ExecutablePath, "check --data \"" + store.Root + "\"") { UseShellExecute = false })) { }
         }
 
         void Foreground()

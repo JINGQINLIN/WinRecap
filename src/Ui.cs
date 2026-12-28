@@ -178,15 +178,17 @@ namespace WinRecap
                 bool run = Installer.TrayRunning(store) || set.On("demo", false), on = run && !set.On("paused", false); rec.IsChecked = on;
                 F<TextBlock>(w, "Status").Text = on ? L("正在记录", "Recording") : run ? L("已暂停", "Paused") : L("未运行", "Not running");
             };
+            var up = F<Button>(w, "Update"); bool updating = false; Action offer = delegate { if (updating) return; string v = Updater.Available(set); up.Visibility = v == null ? Visibility.Collapsed : Visibility.Visible; up.Content = L("更新到 ", "Update to ") + v; };
+            up.Click += delegate { updating = true; RunUpdate(up, s => up.Content = s, delegate { updating = false; }); };
             rec.Click += delegate { bool on = rec.IsChecked == true; set.Set("paused", on ? "0" : "1"); if (on) Installer.StartTray(store); };
             var lang = F<Button>(w, "Language"); Action words = delegate
             {
                 for (int i = 0; i < pages.Length; i++) ((RadioButton)nav.Children[i]).Content = L(pages[i].Item3[0], pages[i].Item3[1]);
-                F<Button>(w, "Min").ToolTip = L("最小化", "Minimize"); F<Button>(w, "Max").ToolTip = L("最大化", "Maximize"); F<Button>(w, "Close").ToolTip = L("关闭窗口，后台继续记录", "Close the window. Recording continues"); F<Button>(w, "AskNo").Content = L("取消", "Cancel"); AutomationProperties.SetName(rec, L("记录", "Recording")); lang.Content = L("English", "中文"); lang.ToolTip = L("切换到英文", "Switch to Chinese"); status();
+                F<Button>(w, "Min").ToolTip = L("最小化", "Minimize"); F<Button>(w, "Max").ToolTip = L("最大化", "Maximize"); F<Button>(w, "Close").ToolTip = L("关闭窗口，后台继续记录", "Close the window. Recording continues"); F<Button>(w, "AskNo").Content = L("取消", "Cancel"); AutomationProperties.SetName(rec, L("记录", "Recording")); lang.Content = L("English", "中文"); lang.ToolTip = L("切换到英文", "Switch to Chinese"); status(); offer();
             };
             lang.Click += delegate { Lang.Toggle(set); words(); go(current); };
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) }; int n = 0;
-            t.Tick += delegate { try { if (set.Changed()) set.Load(); } catch (IOException) { } status(); if (++n % 10 == 0 && current == "overview" && w.WindowState != WindowState.Minimized) host.Content = Overview(go); }; t.Start();
+            t.Tick += delegate { try { if (set.Changed()) set.Load(); } catch (IOException) { } status(); offer(); if (++n % 10 == 0 && current == "overview" && w.WindowState != WindowState.Minimized) host.Content = Overview(go); }; t.Start();
             w.Closed += delegate { t.Stop(); App.Shutdown(); }; words(); go(page); return w;
         }
 
@@ -277,11 +279,33 @@ namespace WinRecap
             p.Children.Add(Row(null, L("开机启动", "Start with Windows"), null, Switch(L("开机启动", "Start with Windows"), Installer.AutoStart(), v => Installer.SetAutoStart(Installer.Self, v)))); return p;
         }
 
+        // ---------- 更新 ----------
+        // 下载完成后由新版本接手：它会关掉这个窗口，替换程序，再重新打开
+        static async void RunUpdate(Button b, Action<string> say, Action failed)
+        {
+            b.IsEnabled = false; say(L("正在下载…", "Downloading…")); string v = Updater.Available(set), file = null, err = null;
+            await Task.Run(delegate { try { file = Updater.Download(v); Updater.Launch(file, store, true); } catch (Exception e) { err = e.Message; } });
+            if (err == null) { say(L("正在更新…", "Updating…")); return; }
+            b.IsEnabled = true; failed(); MessageBox.Show(err, "WinRecap");
+        }
+        static UIElement UpdateRows()
+        {
+            Button b = null; Action show = delegate { string v = Updater.Available(set); b.Content = v == null ? L("检查更新", "Check for updates") : L("更新到 ", "Update to ") + v; };
+            b = B("", "Quiet", async delegate
+            {
+                if (Updater.Available(set) != null) { RunUpdate(b, s => b.Content = s, show); return; }
+                b.IsEnabled = false; b.Content = L("正在检查…", "Checking…"); string err = null; await Task.Run(delegate { try { Updater.Check(store); } catch (Exception e) { err = e.Message; } });
+                b.IsEnabled = true; set.Load(); show(); if (err != null) MessageBox.Show(err, "WinRecap"); else if (Updater.Available(set) == null) b.Content = L("已是最新", "Up to date");
+            }); show();
+            return Stack(Row(null, L("版本 ", "Version ") + Installer.Version, null, b), Row(null, L("自动检查更新", "Check for updates automatically"), null, Switch(L("自动检查更新", "Check for updates automatically"), set.On("update.auto", true), v => set.Set("update.auto", v ? "1" : "0"))));
+        }
+
         static UIElement Privacy(Window w, Action<string> go)
         {
             var p = Stack(Title(L("数据", "Data")));
             p.Children.Add(Row(null, L("记录文件", "Record files"), null, B(L("打开文件夹", "Open folder"), "Quiet", delegate { Process.Start(Native.Explorer, "\"" + store.DataDir + "\""); })));
             p.Children.Add(Row(null, L("删除全部记录", "Delete all records"), null, B(L("删除…", "Delete…"), "Quiet", delegate { Ask(w, L("删除全部记录？", "Delete all records?"), L("无法恢复。已生成的报告会保留。", "This cannot be undone. Reports you already have are kept."), L("永久删除", "Delete permanently"), delegate { store.DeleteData(); set.Set("wiped", DateTime.UtcNow.Ticks.ToString(), "ai.since", DateTime.Now.ToString("yyyy-MM-dd")); go("privacy"); }); })));
+            p.Children.Add(UpdateRows());
             var hidden = store.Hidden(); var seen = new Dictionary<string, AppUse>(); foreach (var d in store.LoadRange(DateTime.Today.AddDays(-30), DateTime.MaxValue)) foreach (var a in d.Apps) { if (a.Key == Day.HiddenKey) continue; AppUse u; if (!seen.TryGetValue(a.Key, out u)) seen[a.Key] = u = new AppUse { Name = a.Value.Name }; u.Add(a.Value); }
             p.Children.Add(At(T(L("隐藏程序", "Hide programs"), 17, "Ink", true), 0, 30, 0, 0)); 
             foreach (string h in hidden.OrderBy(x => x)) { string k = h; p.Children.Add(Row(null, h, null, B(L("取消隐藏", "Unhide"), "Quiet", delegate { store.RemoveHidden(k); go("privacy"); }), 9)); }

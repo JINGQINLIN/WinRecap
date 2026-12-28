@@ -11,7 +11,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("WinRecap")]
 [assembly: AssemblyProduct("WinRecap")]
 [assembly: AssemblyDescription("WinRecap")]
-[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyVersion("0.4.1.0")]
 
 namespace WinRecap
 {
@@ -38,9 +38,13 @@ namespace WinRecap
             var store = new Store(Option(args, "--data") ?? Environment.GetEnvironmentVariable("WINRECAP_HOME") ?? DefaultRoot);
             Lang.Load(new Settings(store.SettingsFile)); if (Option(args, "--lang") != null) Lang.Only(Option(args, "--lang"));
             string cmd = args.Length > 0 && !args[0].StartsWith("--") ? args[0] : "";
-            bool windowed = cmd == "" || cmd == "view" || cmd == "ui" || cmd == "uninstall" && !args.Contains("--silent") || args.Contains("--open");
+            bool windowed = cmd == "" || cmd == "view" || cmd == "ui" || cmd == "update" || cmd == "apply" || cmd == "uninstall" && !args.Contains("--silent") || args.Contains("--open");
             try
             {
+                if (cmd == "check") { if (!new Settings(store.SettingsFile).On("demo", false)) Updater.Check(store); return 0; }
+                if (cmd == "update") { Updater.Launch(Updater.Download(Updater.Check(store)), store, args.Contains("--show")); return 0; }
+                if (cmd == "apply" && Option(args, "--to") != null) { Updater.Apply(store, Path.GetFullPath(Option(args, "--to")), args.Contains("--show")); return 0; }
+                int format; if (cmd != "uninstall" && cmd != "help" && int.TryParse(new Settings(store.SettingsFile).Get("format", ""), out format) && format > Day.Format) { windowed = true; throw new InvalidOperationException(Lang.T("这些记录由更新版本的 WinRecap 保存，请先更新程序。", "These records were saved by a newer version of WinRecap. Update the program first.")); }
                 if (args.Contains("--tray")) return Tray(store);
                 if (cmd == "" || cmd == "ui") return Ui.Run(store, cmd == "ui" && args.Length > 1 && !args[1].StartsWith("--") ? args[1] : "overview", cmd == "");
                 if (cmd == "toast" && args.Length > 1) return Ui.RunToast(store, args[1].Split(','));
@@ -64,8 +68,8 @@ namespace WinRecap
                     Demo.Home(new Store(home), DateTime.Now); Say(Lang.T("演示数据已写入：", "Sample data written to: ") + home + Lang.T("\n打开：", "\nOpen it with: ") + "WinRecap.exe --data \"" + home + "\""); return 0;
                 }
                 if (cmd == "demo") return MakeDemo(Option(args, "--out") ?? "demo");
-                Say(Lang.T("用法：\n  WinRecap.exe                     打开主窗口，首次运行进入引导\n  WinRecap.exe --tray              只启动后台采集\n  WinRecap.exe report [--period week|month|quarter|year] [--date 2026-12-26] [--out 文件夹] [--open]\n  WinRecap.exe ai                  更新 AI 用量\n  WinRecap.exe demo [--out 文件夹]    用示例数据生成四种报告\n  WinRecap.exe demo --home 文件夹   生成一套可以直接打开的示例数据\n  WinRecap.exe view 报告文件         在应用窗口里打开报告\n  WinRecap.exe uninstall           卸载\n  通用选项：--data 文件夹             数据位置，默认 用户目录\\WinRecap\n            --lang zh|en              这次使用的语言",
-                    "Usage:\n  WinRecap.exe                     Open the main window\n  WinRecap.exe --tray              Start recording in the background\n  WinRecap.exe report [--period week|month|quarter|year] [--date 2026-12-26] [--out folder] [--open]\n  WinRecap.exe ai                  Update AI usage\n  WinRecap.exe demo [--out folder]    Write four reports from sample data\n  WinRecap.exe demo --home folder  Write a set of sample data you can open\n  WinRecap.exe view report         Open a report in the app\n  WinRecap.exe uninstall           Uninstall\n  Options: --data folder           Data location, WinRecap in your user folder by default\n           --lang zh|en            Language for this run"));
+                Say(Lang.T("用法：\n  WinRecap.exe                     打开主窗口，首次运行进入引导\n  WinRecap.exe --tray              只启动后台采集\n  WinRecap.exe report [--period week|month|quarter|year] [--date 2026-12-26] [--out 文件夹] [--open]\n  WinRecap.exe ai                  更新 AI 用量\n  WinRecap.exe demo [--out 文件夹]    用示例数据生成四种报告\n  WinRecap.exe demo --home 文件夹   生成一套可以直接打开的示例数据\n  WinRecap.exe view 报告文件         在应用窗口里打开报告\n  WinRecap.exe update              更新到最新版本\n  WinRecap.exe uninstall           卸载\n  通用选项：--data 文件夹             数据位置，默认 用户目录\\WinRecap\n            --lang zh|en              这次使用的语言",
+                    "Usage:\n  WinRecap.exe                     Open the main window\n  WinRecap.exe --tray              Start recording in the background\n  WinRecap.exe report [--period week|month|quarter|year] [--date 2026-12-26] [--out folder] [--open]\n  WinRecap.exe ai                  Update AI usage\n  WinRecap.exe demo [--out folder]    Write four reports from sample data\n  WinRecap.exe demo --home folder  Write a set of sample data you can open\n  WinRecap.exe view report         Open a report in the app\n  WinRecap.exe update              Update to the latest version\n  WinRecap.exe uninstall           Uninstall\n  Options: --data folder           Data location, WinRecap in your user folder by default\n           --lang zh|en            Language for this run"));
                 return cmd == "help" ? 0 : 2;
             }
             catch (Exception e)
@@ -82,7 +86,7 @@ namespace WinRecap
             using (var mutex = new Mutex(true, @"Local\WinRecap-" + Id(store.Root), out first)) using (var quit = Installer.QuitSignal(store))
             {
                 if (!first) return 0;
-                quit.Reset(); Application.EnableVisualStyles();
+                quit.Reset(); var set = new Settings(store.SettingsFile); if (set.Get("format", "") != Day.Format.ToString()) set.Set("format", Day.Format.ToString()); Application.EnableVisualStyles();
                 using (new Collector(store, quit)) Application.Run();
                 mutex.ReleaseMutex(); return 0;
             }

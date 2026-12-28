@@ -27,6 +27,9 @@ namespace WinRecap
     {
         public const int Active = 0, Idle = 1, Switches = 2, Clicks = 3, Wheel = 4, Meters = 5, Copies = 6, Down = 7, Up = 8, Battery = 9, Sound = 10, Volume = 11, Mic = 12, Cam = 13, Cpu = 14, Mem = 15, LoadSecs = 16, Screens = 17, Usb = 18, Watch = 19, Fields = 20, MinFields = 10;
         public const string HiddenKey = "(hidden)";
+        // 数据格式版本。旧列的含义和数量不能改，新数据用新的行类型；改了就加一，旧程序遇到更高的版本不会写入
+        public const int Format = 2;
+        public int ReadFormat = Format;
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         public string Date = "", First = "", Last = "", Late = "";
@@ -69,7 +72,7 @@ namespace WinRecap
 
         public string Serialize()
         {
-            var sb = new StringBuilder("# WinRecap v2\t" + Date + "\n# H 小时 活跃秒 空闲秒 切换 点击 滚轮 鼠标米 复制 下载MB 上传MB 电池秒 有声秒 音量累计 麦克风秒 摄像头秒 处理器累计 内存累计 负载秒 外接屏秒 U盘次数 全屏观看秒\n# A 程序 名称 提示 打开次数 最长连续秒 24小时活跃秒\n");
+            var sb = new StringBuilder("# WinRecap v" + Format + "\t" + Date + "\n# H 小时 活跃秒 空闲秒 切换 点击 滚轮 鼠标米 复制 下载MB 上传MB 电池秒 有声秒 音量累计 麦克风秒 摄像头秒 处理器累计 内存累计 负载秒 外接屏秒 U盘次数 全屏观看秒\n# A 程序 名称 提示 打开次数 最长连续秒 24小时活跃秒\n");
             sb.Append("M\tfirst\t" + First + "\nM\tlast\t" + Last + "\nM\tlate\t" + Late + "\nM\tunlocks\t" + Unlocks + "\n");
             for (int h = 0; h < 24; h++) if (Hours[h].Any(v => v > 0)) sb.Append("H\t" + h + "\t" + string.Join("\t", Hours[h].Select(N)) + "\n");
             foreach (var a in Apps.OrderByDescending(x => x.Value.Hours.Sum()))
@@ -82,7 +85,8 @@ namespace WinRecap
             var d = new Day(date);
             foreach (string line in lines)
             {
-                string[] f = line.Split('\t'); int h;
+                string[] f = line.Split('\t'); int h, v0;
+                if (f[0].StartsWith("# WinRecap v")) { if (int.TryParse(f[0].Substring(12), out v0)) d.ReadFormat = v0; continue; }
                 if (f[0] == "M" && f.Length == 3)
                 {
                     if (f[1] == "unlocks") d.Unlocks = (int)Math.Min(P(f[2]), 1e6);
@@ -144,15 +148,23 @@ namespace WinRecap
         }
 
         string FileOf(string date) { return Path.Combine(DataDir, date + ".tsv"); }
-        public Day Load(string date) { string f = FileOf(date); return Day.Parse(date, File.Exists(f) ? File.ReadAllLines(f, Encoding.UTF8) : new string[0]); }
+        public Day Load(string date)
+        {
+            string f = FileOf(date); string[] l = File.Exists(f) ? File.ReadAllLines(f, Encoding.UTF8) : new string[0];
+            if (l.Length > 0 && !l.Any(x => x.StartsWith("#") || x.StartsWith("H\t") || x.StartsWith("M\t") || x.StartsWith("A\t"))) try { File.Copy(f, f + ".bad", true); } catch (IOException) { } catch (UnauthorizedAccessException) { } // 整个文件都读不懂，留一份再继续
+            return Day.Parse(date, l);
+        }
 
         // 先写临时文件再替换，断电也不会留下半个文件
         public void Save(Day d)
         {
+            if (d.ReadFormat > Day.Format) return; // 由更新的版本写入，覆盖会丢数据
             string f = FileOf(d.Date), tmp = f + ".tmp";
-            File.WriteAllText(tmp, d.Serialize(), new UTF8Encoding(false));
+            WriteThrough(tmp, d.Serialize());
             Swap(tmp, f);
         }
+        // 确认写进磁盘再替换，否则断电后可能只剩一个空文件
+        public static void WriteThrough(string file, string text) { byte[] b = new UTF8Encoding(false).GetBytes(text); using (var s = new FileStream(file, FileMode.Create, FileAccess.Write)) { s.Write(b, 0, b.Length); s.Flush(true); } }
         public static void Swap(string tmp, string f) { Retry(delegate { if (File.Exists(f)) File.Replace(tmp, f, null); else File.Move(tmp, f); }); }
         // 杀毒软件等会短暂占用刚写完的文件，稍等再试
         public static void Retry(Action a) { for (int i = 0; ; i++) try { a(); return; } catch (IOException) { if (i == 5) throw; System.Threading.Thread.Sleep(50); } }
@@ -168,10 +180,25 @@ namespace WinRecap
             return r;
         }
 
-        public void PurgeHidden(HashSet<string> hidden) { foreach (Day d in LoadRange(DateTime.MinValue, DateTime.MaxValue)) if (d.Hide(hidden)) Save(d); }
+        public void PurgeHidden(HashSet<string> hidden) { foreach (Day d in LoadRange(DateTime.MinValue, DateTime.MaxValue)) if (d.Hide(hidden)) Save(d); foreach (string b in Backups()) new Store(b).PurgeHidden(hidden); }
         public void AddHidden(string exe) { if (!Hidden().Contains(exe)) File.AppendAllText(HideFile, exe + "\r\n", Encoding.UTF8); }
         public void RemoveHidden(string exe) { File.WriteAllLines(HideFile, File.ReadAllLines(HideFile).Where(l => l.Trim().ToLowerInvariant() != exe), Encoding.UTF8); }
-        public void DeleteData() { foreach (string f in Directory.GetFiles(DataDir, "*.tsv*")) { string one = f; Retry(delegate { File.Delete(one); }); } }
+        public void DeleteData() { foreach (string f in Directory.GetFiles(DataDir, "*.tsv*")) { string one = f; Retry(delegate { File.Delete(one); }); } foreach (string b in Backups()) { string one = b; Retry(delegate { Directory.Delete(one, true); }); } }
+
+        // ---------- 备份 ----------
+        // 更新前留一份记录和设置，目录结构和数据目录相同，复制回去就能恢复。隐藏程序和删除记录时，备份里的也一起处理
+        const int KeepBackups = 3;
+        public string BackupDir { get { return Pick("备份", "Backups"); } }
+        List<string> Backups() { return Directory.Exists(BackupDir) ? Directory.GetDirectories(BackupDir).OrderBy(x => x, StringComparer.Ordinal).ToList() : new List<string>(); }
+        public void Backup()
+        {
+            if (!File.Exists(SettingsFile) || !Directory.Exists(DataDir)) return; // 还没开始用
+            string to = Path.Combine(BackupDir, DateTime.Now.ToString("yyyy-MM-dd_HHmmss", CultureInfo.InvariantCulture)), tmp = to + ".tmp"; Directory.CreateDirectory(Path.Combine(tmp, "data"));
+            foreach (string f in new[] { SettingsFile, HideFile, CategoryFile }.Where(File.Exists)) File.Copy(f, Path.Combine(tmp, Path.GetFileName(f)), true);
+            foreach (string f in Directory.GetFiles(DataDir, "*.tsv")) File.Copy(f, Path.Combine(tmp, "data", Path.GetFileName(f)), true);
+            if (Directory.Exists(to)) Directory.Delete(to, true); Directory.Move(tmp, to);
+            var all = Backups(); foreach (string b in all.Take(all.Count - KeepBackups)) try { Directory.Delete(b, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
     }
 
     static class Category

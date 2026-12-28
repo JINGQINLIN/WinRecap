@@ -14,7 +14,11 @@ The screenshots use sample data. [docs/demo](docs/demo) has one weekly, monthly,
 
 You need 64-bit Windows 10 or 11 and .NET Framework 4.8, which ships with Windows 10 1903 and later. Download `WinRecapSetup.exe` from [Releases](../../releases/latest), or run the portable `WinRecap.exe` directly. Neither needs administrator rights.
 
-The release page has a `SHA256SUMS.txt` to check your download against. Uninstalling keeps your data by default, or moves it to the Recycle Bin if you ask it to.
+The release page has a `SHA256SUMS.txt` to check your download against.
+
+When a new version is out, click Update at the bottom left of the main window. Your records and settings are kept. To move on from 0.4.0, download the new installer and install over it.
+
+Uninstalling keeps your data by default, or moves it to the Recycle Bin if you ask it to.
 
 ## Usage
 
@@ -69,6 +73,7 @@ WinRecap does not record keyboard input (including the number of key presses), w
 
 Note that:
 
+- WinRecap connects to GitHub only to check for and download updates. The automatic check can be turned off.
 - Only you, the system and administrators can access the data folder, but the files are not encrypted. Other programs running under your account can read them.
 - The report window uses the WebView2 that comes with the system. Report pages may not load external resources, and the launch options turn off the proxy and name resolution.
 

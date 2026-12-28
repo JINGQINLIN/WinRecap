@@ -7,6 +7,7 @@
       <TextBlock DockPanel.Dock="Top" Text="WinRecap" FontSize="15" FontWeight="SemiBold" Margin="12,0,0,22"/>
       <Grid DockPanel.Dock="Bottom" Margin="12,0,4,0"><TextBlock x:Name="Status" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/><CheckBox x:Name="Recording" Style="{DynamicResource Switch}" HorizontalAlignment="Right"/></Grid>
       <Button x:Name="Language" DockPanel.Dock="Bottom" Style="{DynamicResource Quiet}" HorizontalAlignment="Left" Margin="12,0,0,18"/>
+      <Button x:Name="Update" DockPanel.Dock="Bottom" Style="{DynamicResource Primary}" Visibility="Collapsed" Margin="12,0,4,12"/>
       <StackPanel x:Name="Nav"/>
     </DockPanel>
     <Border Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="10,0,0,0" Margin="0,40,0,0"><ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Hidden" Focusable="False"><ContentControl x:Name="Page" Margin="40,32,36,36" Focusable="False" MaxWidth="820"/></ScrollViewer></Border>

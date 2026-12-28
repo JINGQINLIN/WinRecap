@@ -62,7 +62,7 @@ namespace WinRecap
                 try
                 {
                     Load(); for (int i = 0; i < pairs.Length; i += 2) v[pairs[i]] = pairs[i + 1].Replace('\n', ' ').Replace('\r', ' ');
-                    string tmp = file + ".tmp"; File.WriteAllLines(tmp, v.OrderBy(x => x.Key).Select(x => x.Key + "=" + x.Value), new UTF8Encoding(false));
+                    string tmp = file + ".tmp"; Store.WriteThrough(tmp, string.Concat(v.OrderBy(x => x.Key).Select(x => x.Key + "=" + x.Value + "\r\n")));
                     Store.Swap(tmp, file);
                     Stamp = File.GetLastWriteTimeUtc(file);
                 }
