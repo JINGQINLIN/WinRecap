@@ -11,7 +11,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("WinRecap")]
 [assembly: AssemblyProduct("WinRecap")]
 [assembly: AssemblyDescription("WinRecap")]
-[assembly: AssemblyVersion("0.5.0.0")]
+[assembly: AssemblyVersion("0.7.0.0")]
 
 namespace WinRecap
 {
@@ -62,6 +62,8 @@ namespace WinRecap
                     store.Create(); if (!new Settings(store.SettingsFile).Scope("ai")) return 0; var failed = new List<string>(); var rows = Ai.Scan(store, AiSource.Local(), failed);
                     Say(Ai.Detect(store, AiSource.Local()).Count(t => t.Found.Count > 0) + Lang.T(" 个 AI 工具，", " AI tools, ") + rows.Sum(r => r.Rounds) + Lang.T(" 轮对话，", " turns, ") + Ai.Big(rows.Sum(r => r.Total)) + Lang.T(" Token", " tokens") + (failed.Count > 0 ? Lang.T("\n未能读取：", "\nCould not read: ") + string.Join(Lang.Sep, failed) : "")); return 0;
                 }
+                if (cmd == "keep") { store.Create(); if (new Settings(store.SettingsFile).Scope("history") && !new Settings(store.SettingsFile).On("demo", false)) SysLog.Run(store, DateTime.Now); return 0; }
+                if (cmd == "disk") { store.Create(); if (new Settings(store.SettingsFile).Scope("disk") && !new Settings(store.SettingsFile).On("demo", false)) DiskLog.Scan(store, DateTime.Now); return 0; }
                 if (cmd == "demo" && Option(args, "--home") != null)
                 {
                     string home = Path.GetFullPath(Option(args, "--home")); if (Directory.Exists(home) && Directory.EnumerateFileSystemEntries(home).Any()) { Say(Lang.T("文件夹不是空的，请换一个：", "The folder is not empty, choose another: ") + home); return 2; } // 避免覆盖真实记录
@@ -74,7 +76,7 @@ namespace WinRecap
             }
             catch (Exception e)
             {
-                if (windowed) MessageBox.Show(e.Message, "WinRecap", MessageBoxButtons.OK, MessageBoxIcon.Error); else Say(Lang.T("出错了：", "Something went wrong: ") + e.Message);
+                if (windowed) Ui.Fail(store, e.Message); else Say(Lang.T("出错了：", "Something went wrong: ") + e.Message);
                 return 1;
             }
         }
@@ -110,6 +112,8 @@ namespace WinRecap
             List<Day> days = store.LoadRange(p.Start, p.End), prev = store.LoadRange(q.Start, now < p.End ? q.Start.AddDays((now.Date - p.Start).TotalDays + 1) : q.End); // 未结束的周期只和同期比
             foreach (var d in days.Concat(prev)) { d.Hide(hidden); d.Tidy(custom); } Report.Tint = Accent.Of(set).Key; days.RemoveAll(d => d.Hours.All(h => h.All(v => v == 0)));
             var sys = set.On("demo", false) ? Demo.System(p) : SystemHistory.Read(p.Start, p.End, set.Scope("history"), set.Scope("files"), hidden, custom);
+            if (!set.On("demo", false) && set.Scope("history")) SysLog.Load(store).Fill(sys, p.Start, p.End);
+            var plus = store.PlusRange(p.Start, p.End); foreach (var x in plus) x.Hide(hidden);
             info = Lang.T("采集数据 " + days.Count + " 天，系统日志 " + sys.Awake.Count + " 天，电池记录 " + sys.Battery.Count + " 段", "Recorded data: " + days.Count + " days, event log: " + sys.Awake.Count + " days, battery entries: " + sys.Battery.Count) + (sys.Skipped.Count > 0 ? Lang.T("\n未能读取：", "\nCould not read: ") + string.Join(Lang.Sep, sys.Skipped) : "");
             if (set.Scope("ai"))
             {
@@ -119,8 +123,8 @@ namespace WinRecap
             }
             if (days.Count == 0 && sys.Awake.Count == 0 && sys.Battery.Count == 0 && (ai == null || ai.Rows.Count == 0)) return null;
             bool own = dir == null; if (own) { store.Create(); dir = store.ReportDir; }
-            var e = new ReportEntry { Key = p.Key, KindName = p.Name, Title = p.Title, File = Path.GetFullPath(Report.Write(dir, p, now, days, prev, sys, ai, custom)), Created = now.ToString("yyyy-MM-dd HH:mm"), Headline = Report.Headline(p, days, prev, sys), Partial = now < p.End };
-            if (own) ReportIndex.Add(store, e); return e;
+            var e = new ReportEntry { Key = p.Key, KindName = p.Name, Title = p.Title, File = Path.GetFullPath(Report.Write(dir, p, now, days, prev, sys, ai, custom, DiskLog.Range(store, p.Start, p.End), plus, Strata.Load(store))), Created = now.ToString("yyyy-MM-dd HH:mm"), Headline = Report.Headline(p, days, prev, sys), Partial = now < p.End };
+            if (own) { ReportIndex.Add(store, e); ReportIndex.Trim(store, set.KeepMonths, now, e.Key); } return e;
         }
 
         static int MakeDemo(string dir)
@@ -129,7 +133,7 @@ namespace WinRecap
             foreach (var p in new[] { Period.Of(PeriodKind.week, new DateTime(2026, 11, 18)), Period.Of(PeriodKind.month, new DateTime(2026, 11, 1)), Period.Of(PeriodKind.quarter, new DateTime(2026, 11, 1)), Period.Of(PeriodKind.year, new DateTime(2026, 1, 1)) })
             {
                 Period q = p.Prev(); Func<Period, List<Day>> take = x => all.Where(d => { DateTime t = DateTime.Parse(d.Date); return t >= x.Start && t < x.End; }).ToList();
-                Say(Path.GetFullPath(Report.Write(dir, p, now, take(p), take(q), Demo.System(p), Demo.AiData(p, take(p)), null)));
+                Say(Path.GetFullPath(Report.Write(dir, p, now, take(p), take(q), Demo.System(p), Demo.AiData(p, take(p)), null, Demo.Disk(2026).Where(d => { DateTime t = DateTime.Parse(d.Date); return t >= p.Start && t < p.End; }).ToList(), Demo.PlusDays(take(p)), Demo.Rock(2026))));
             }
             return 0;
         }

@@ -25,10 +25,11 @@ namespace WinRecap
         readonly int headerSize = 8 + 2 * IntPtr.Size;
         readonly IntPtr rawBuffer = Marshal.AllocHGlobal(256);
 
-        Day day; HashSet<string> hidden; DateTime hiddenStamp; string wiped;
-        bool sApps, sInput, sSound, sNet, sLoad, sDevice, sMeeting, sAi; DateTime lastAi = DateTime.MinValue, lastCheck = DateTime.MinValue;
+        Day day; HashSet<string> hidden; DateTime hiddenStamp; string wiped, plusWiped;
+        bool sApps, sInput, sSound, sNet, sLoad, sDevice, sMeeting, sAi, sFlow, sVoice, sEnergy, sFriction, sDisk, sMouse, plusOn, wasHung; PlusWatch watch; Plus plus; DateTime lastDisk = DateTime.MinValue; DateTime lastAi = DateTime.MinValue, lastCheck = DateTime.MinValue;
         readonly DateTime started = DateTime.UtcNow; DateTime lastTick = DateTime.UtcNow, lastSave = DateTime.UtcNow, lastSlow = DateTime.MinValue, lastCopy = DateTime.MinValue;
         bool locked, paused, onBattery, multiScreen;
+        string lastReal; DateTime lastVoice = DateTime.MinValue, lastScan = DateTime.MinValue; readonly ProcScan procs = new ProcScan(); bool sWindows, beat; readonly WindowWatch windows = new WindowWatch(); readonly CoreMeter cores = new CoreMeter(); readonly BinWatch bin = new BinWatch(); readonly StayWatch stay = new StayWatch(); readonly GpuMeter gpu = new GpuMeter(); bool sHistory; DateTime lastKeep = DateTime.MinValue; int plugged = -1; double capLevel; DateTime capSince;
         IntPtr fgWindow; uint fgPid; string key, name, hint, runKey; double run;
         Native.POINT cursor; int cursorTick; int soundAge;
         Dictionary<string, long[]> net = new Dictionary<string, long[]>();
@@ -36,9 +37,9 @@ namespace WinRecap
 
         public Collector(Store s, EventWaitHandle quitSignal)
         {
-            store = s; quit = quitSignal; set = new Settings(s.SettingsFile); wiped = set.Get("wiped", "");
+            store = s; quit = quitSignal; set = new Settings(s.SettingsFile); wiped = set.Get("wiped", ""); plusWiped = set.Get("plus.wiped", "");
             day = store.Load(Today()); LoadHidden();
-            CreateHandle(new CreateParams { Caption = "WinRecap" });
+            CreateHandle(new CreateParams { Caption = "WinRecap" }); watch = new PlusWatch(Handle);
             Native.GetCursorPos(out cursor); Native.WTSRegisterSessionNotification(Handle, 0);
             var menu = new ContextMenuStrip();
             open.Click += delegate { Ui("overview"); }; open.Font = new Font(menu.Font, FontStyle.Bold); menu.Items.Add(open);
@@ -58,17 +59,23 @@ namespace WinRecap
         // 关掉的范围连监听都不注册
         void Apply()
         {
-            sApps = set.Scope("apps"); sSound = set.Scope("sound"); sNet = set.Scope("network"); sLoad = set.Scope("load"); sDevice = set.Scope("device"); sMeeting = set.Scope("meeting"); sAi = set.Scope("ai");
-            bool input = set.Scope("input");
+            sApps = set.Scope("apps"); sSound = set.Scope("sound"); sNet = set.Scope("network"); sLoad = set.Scope("load"); sDevice = set.Scope("device"); sMeeting = set.Scope("meeting"); sAi = set.Scope("ai"); sFlow = set.Scope("flow"); sVoice = set.Scope("voice"); sEnergy = set.Scope("energy"); if (!sEnergy) lastScan = DateTime.MinValue;
+            sFriction = set.Scope("friction"); sDisk = set.Scope("disk"); sWindows = set.Scope("windows"); sHistory = set.Scope("history"); watch.Keyboard(set.Scope("keys")); watch.Rage = set.Scope("rage"); watch.Trail = set.Scope("trail"); bool any = watch.Listening || watch.Rage || watch.Trail;
+            if (!any && plusOn) { plusOn = false; plus = null; } else if (any && !plusOn) { plusOn = true; plus = store.LoadPlus(day.Date); }
+            bool input = set.Scope("input"), mouse = input || watch.Rage || watch.Trail;
+            if (mouse != sMouse)
+            {
+                sMouse = mouse; // 这里只注册鼠标（用途 0x02）。键盘只在开启增强报告后由 PlusWatch 注册
+                Native.RegisterRawInputDevices(new[] { new Native.RAWINPUTDEVICE { UsagePage = 1, Usage = 2, Flags = mouse ? 0x100u : 1u, Target = mouse ? Handle : IntPtr.Zero } }, 1, (uint)Marshal.SizeOf(typeof(Native.RAWINPUTDEVICE)));
+            }
             if (input != sInput)
             {
-                sInput = input; // 只注册鼠标（用途 0x02）；键盘（0x06）从不注册
-                Native.RegisterRawInputDevices(new[] { new Native.RAWINPUTDEVICE { UsagePage = 1, Usage = 2, Flags = input ? 0x100u : 1u, Target = input ? Handle : IntPtr.Zero } }, 1, (uint)Marshal.SizeOf(typeof(Native.RAWINPUTDEVICE)));
-                if (input) Native.AddClipboardFormatListener(Handle); else Native.RemoveClipboardFormatListener(Handle); // 只收到“变化了”的通知，不读取内容
+                sInput = input; if (input) Native.AddClipboardFormatListener(Handle); else Native.RemoveClipboardFormatListener(Handle); // 只收到“变化了”的通知，不读取内容
             }
-            if (!sSound) sound.Release(); soundAge = 0; if (!sNet) net.Clear();
+            if (!sSound && !sVoice) sound.Release(); soundAge = 0; if (!sNet) net.Clear();
             paused = set.On("paused", false); Lang.Load(set); open.Text = Lang.T("打开 WinRecap", "Open WinRecap"); exit.Text = Lang.T("退出", "Quit"); pause.Text = paused ? Lang.T("继续记录", "Resume recording") : Lang.T("暂停记录", "Pause recording"); runKey = null; string v = Updater.Available(set); update.Visible = v != null; update.Text = Lang.T("更新到 ", "Update to ") + v;
-            string w = set.Get("wiped", ""); if (w != wiped) { wiped = w; day = new Day(Today()); }
+            string w = set.Get("wiped", ""); if (w != wiped) { wiped = w; day = new Day(Today()); if (plusOn) plus = new Plus(day.Date); }
+            string pw = set.Get("plus.wiped", ""); if (pw != plusWiped) { plusWiped = pw; if (plusOn) plus = new Plus(day.Date); }
             tray.Text = "WinRecap · " + (paused ? Lang.T("已暂停", "Paused") : Lang.T("正在记录", "Recording")); Icon old = tray.Icon; tray.Icon = Brand.Icon(paused); if (old != null) old.Dispose();
         }
 
@@ -77,7 +84,7 @@ namespace WinRecap
             DateTime stamp = File.Exists(store.HideFile) ? File.GetLastWriteTimeUtc(store.HideFile) : DateTime.MinValue;
             if (hidden != null && stamp == hiddenStamp) return;
             hidden = store.Hidden(); hiddenStamp = stamp; fgWindow = IntPtr.Zero;
-            if (hidden.Count > 0) { day.Hide(hidden); store.PurgeHidden(hidden); }
+            if (hidden.Count > 0) { day.Hide(hidden); if (plus != null) plus.Hide(hidden); store.PurgeHidden(hidden); }
         }
 
         void Tick()
@@ -85,26 +92,30 @@ namespace WinRecap
             if (quit.WaitOne(0)) { Application.Exit(); return; }
             DateTime utc = DateTime.UtcNow, now = DateTime.Now; double dt = (utc - lastTick).TotalSeconds; lastTick = utc;
             try { if (set.Changed()) { set.Load(); Apply(); } } catch (IOException) { }
-            if (now.ToString("yyyy-MM-dd") != day.Date) { SaveNow(); day = store.Load(now.ToString("yyyy-MM-dd")); }
-            bool on = !paused && !locked;
+            if (now.ToString("yyyy-MM-dd") != day.Date) { stay.End(day, 23); SaveNow(); day = store.Load(now.ToString("yyyy-MM-dd")); if (plusOn) plus = store.LoadPlus(day.Date); }
+            bool on = !paused && !locked; if (paused || !sWindows) windows.Forget(); else if ((beat = !beat)) windows.Look(day, hidden, utc); // 每 2 秒看一次
             if ((utc - lastSlow).TotalSeconds >= 15 || lastSlow > utc) { double gap = (utc - lastSlow).TotalSeconds; lastSlow = utc; Slow(on, gap < 40 ? gap : 0); }
             if ((utc - lastSave).TotalSeconds >= 60 || lastSave > utc) { SaveNow(); Reports(now); }
             FinishJob(); if ((utc - started).TotalSeconds > 45) Notify(now); // 刚开机时先不打扰
             if (sAi && !paused && (utc - lastAi).TotalHours >= 6 && (utc - started).TotalSeconds > 90) { lastAi = utc; using (Process.Start(new ProcessStartInfo(Application.ExecutablePath, "ai --data \"" + store.Root + "\"") { UseShellExecute = false })) { } } // 单独进程，读完即退
             if (set.On("update.auto", true) && (utc - lastCheck).TotalHours >= 6 && (utc - started).TotalSeconds > 120) CheckUpdate(utc, now);
-            if (dt <= 0 || dt > 5 || !on) { runKey = null; return; } // dt 过大说明刚从睡眠恢复
+            if (sDisk && !paused && (utc - lastDisk).TotalHours >= 6 && (utc - started).TotalSeconds > 200 && SystemInformation.PowerStatus.PowerLineStatus != PowerLineStatus.Offline) { lastDisk = utc; using (Process.Start(new ProcessStartInfo(Application.ExecutablePath, "disk --data \"" + store.Root + "\"") { UseShellExecute = false })) { } }
+            if (sHistory && !paused && (utc - lastKeep).TotalHours >= 6 && (utc - started).TotalSeconds > 60) { lastKeep = utc; using (Process.Start(new ProcessStartInfo(Application.ExecutablePath, "keep --data \"" + store.Root + "\"") { UseShellExecute = false })) { } } // Windows 的日志只留几周，每天抄一份
+            if (dt <= 0 || dt > 5 || !on) { runKey = null; stay.End(day, now.Hour); return; } // dt 过大说明刚从睡眠恢复
 
             double[] h = day.Hours[now.Hour]; double level;
-            if (sSound) { if (soundAge-- <= 0) { sound.Refresh(); soundAge = 60; } if (sound.Playing(out level)) { h[Day.Sound] += dt; h[Day.Volume] += level * dt; } }
+            if (sSound || sVoice) { if (soundAge-- <= 0) { sound.Refresh(); soundAge = 60; } if (sound.Playing(out level)) { if (sSound) { h[Day.Sound] += dt; h[Day.Volume] += level * dt; } if (sVoice) Voice(utc); } }
             double idle = Native.IdleSeconds(); bool watching = idle >= IdleAfter && idle < WatchLimit && Native.IsFullscreen();
-            if (idle >= IdleAfter && !watching) { h[Day.Idle] += dt; runKey = null; return; }
+            if (idle >= IdleAfter && !watching) { h[Day.Idle] += dt; runKey = null; stay.End(day, now.Hour); return; }
             Foreground();
-            if (key == "lockapp.exe") { runKey = null; return; }
+            if (key == "lockapp.exe") { runKey = null; stay.End(day, now.Hour); return; } if (sFlow) stay.Look(day, key, now.Hour, dt);
             h[Day.Active] += dt; day.Touch(now); if (watching) h[Day.Watch] += dt;
             if (sDevice) { if (onBattery) h[Day.Battery] += dt; if (multiScreen) h[Day.Screens] += dt; }
+            if (sFriction && key != null && key != Day.HiddenKey) { bool hung = fgWindow != IntPtr.Zero && Native.IsHungAppWindow(fgWindow); if (hung) { double[] s = day.StuckOf(key); s[1] += dt; if (!wasHung) s[2]++; } else if (Native.BusyCursor()) day.StuckOf(key)[0] += dt; wasHung = hung; }
+            if (sWindows && key != null && key != Day.HiddenKey && !Category.SystemParts.Contains(key)) WindowWatch.Stand(day, key, fgWindow, dt);
             if (key == null || !sApps) return;
             AppUse a = day.App(key, name, hint); a.Hours[now.Hour] += dt;
-            if (key != runKey) { if (runKey != null) h[Day.Switches]++; a.Opens++; runKey = key; run = 0; }
+            if (runKey == null) lastReal = null; if (sFlow) Flow(now); if (key != runKey) { if (runKey != null) h[Day.Switches]++; a.Opens++; runKey = key; run = 0; }
             run += dt; if (run > a.Longest) a.Longest = run;
         }
 
@@ -115,9 +126,28 @@ namespace WinRecap
             using (Process.Start(new ProcessStartInfo(Application.ExecutablePath, "check --data \"" + store.Root + "\"") { UseShellExecute = false })) { }
         }
 
+        // 换了程序就记一次来回；中间闪过的系统界面不算。停留满 5 秒的才算当天最先和最后用的
+        void Flow(DateTime now)
+        {
+            if (key == Day.HiddenKey || Category.SystemParts.Contains(key)) return; if (lastReal != null && lastReal != key) day.Pair(lastReal, key); lastReal = key;
+            if (key == runKey && run >= 5 && now.Hour >= 5) { if (day.FirstApp == "") day.FirstApp = key; day.LastApp = key; }
+        }
+        // 每 5 秒看一次是谁在出声
+        void Voice(DateTime utc)
+        {
+            double gap = (utc - lastVoice).TotalSeconds; if (gap < 5 && gap >= 0) return; lastVoice = utc; if (gap > 10 || gap < 0) gap = 5;
+            foreach (string k in sound.Sources().Select(Native.ProcessPath).Where(p => p != null).Select(p => Path.GetFileName(p).ToLowerInvariant()).Distinct()) if (!hidden.Contains(k)) day.LoadOf(k)[1] += gap;
+        }
+        // 每分钟扫一次各程序用了多少处理器时间，后台程序也算
+        void Energy(bool record, DateTime utc)
+        {
+            double age = (utc - lastScan).TotalSeconds; if (age < 60 && age >= 0) return; bool fresh = lastScan != DateTime.MinValue && age < 120 && age >= 0; lastScan = utc; var all = procs.Read();
+            if (record && fresh) foreach (var p in all) if (p.Key.EndsWith(".exe") && !hidden.Contains(p.Key)) { if (p.Cpu > 0) day.LoadOf(p.Key)[0] += p.Cpu; double[] u = day.UsageOf(p.Key); u[0] = Math.Max(u[0], p.Memory / 1048576); u[1] += p.Read / 1048576; u[2] += p.Write / 1048576; }
+        }
+
         void Foreground()
         {
-            IntPtr w = Native.GetForegroundWindow(); uint pid; if (w == IntPtr.Zero) { key = null; fgWindow = w; return; }
+            IntPtr w = Native.RealWindow(Native.GetForegroundWindow()); uint pid; if (w == IntPtr.Zero) { key = null; fgWindow = w; return; }
             Native.GetWindowThreadProcessId(w, out pid); if (w == fgWindow && pid == fgPid) return;
             fgWindow = w; fgPid = pid; string path = Native.ForegroundPath(w, pid);
             if (path == null) { key = null; return; }
@@ -129,11 +159,23 @@ namespace WinRecap
         void Slow(bool record, double gap)
         {
             LoadHidden(); double[] h = day.Hours[DateTime.Now.Hour];
-            if (sDevice) { onBattery = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline; multiScreen = SystemInformation.MonitorCount > 1; }
+            if (sDevice) { onBattery = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline; multiScreen = SystemInformation.MonitorCount > 1; Power(record); }
             if (sLoad) { double c = Native.CpuPercent(); if (record && gap > 0 && c >= 0) { h[Day.Cpu] += c * gap; h[Day.Mem] += Native.MemoryPercent() * gap; h[Day.LoadSecs] += gap; } }
             if (sMeeting && record && gap > 0) { if (CaptureState.InUse("microphone")) h[Day.Mic] += gap; if (CaptureState.InUse("webcam")) h[Day.Cam] += gap; }
-            if (sNet) Network(record, h);
+            if (sEnergy) Energy(record, DateTime.UtcNow); if (sFlow && record) { double[] w = day.Hourly("windows.max"); int at = DateTime.Now.Hour; w[at] = Math.Max(w[at], Native.WindowCount()); }
+            if (sNet) Network(record, h); if (sLoad) { cores.Look(day, record); gpu.Look(day, DateTime.Now.Hour, DateTime.UtcNow, !record || SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline); } if (sDisk && record) bin.Look(day, DateTime.Now.Hour, DateTime.UtcNow); if (sWindows && !paused) windows.Age(day, hidden, DateTime.UtcNow);
         }
+
+        // 每小时最高和最低的电量，插上和拔下电源的次数。没有电池的电脑不记
+        void Power(bool record)
+        {
+            var p = SystemInformation.PowerStatus; if (p.BatteryChargeStatus == BatteryChargeStatus.Unknown || (p.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) != 0 || p.BatteryLifePercent > 1) return; int on = p.PowerLineStatus == PowerLineStatus.Online ? 1 : p.PowerLineStatus == PowerLineStatus.Offline ? 0 : -1, hour = DateTime.Now.Hour; if (on < 0) return;
+            if (record) { double v = Math.Round(p.BatteryLifePercent * 100); double[] hi = day.Hourly("power.high.max"), low = day.Hourly("power.used.max"); hi[hour] = Math.Max(hi[hour], v); low[hour] = Math.Max(low[hour], 100 - v); if (plugged >= 0 && on != plugged) day.Hourly(on == 1 ? "power.plug" : "power.unplug")[hour]++; } plugged = on;
+            // 插着电却不再充，半小时都停在同一个位置，说明设了充电上限
+            double now = p.BatteryLifePercent * 100; if (on != 1 || (p.BatteryChargeStatus & BatteryChargeStatus.Charging) != 0 || now < 40 || now > 95 || Math.Abs(now - capLevel) > 1) { capLevel = now; capSince = DateTime.UtcNow; } else if (record && (DateTime.UtcNow - capSince).TotalMinutes >= 30) { double[] c = day.Hourly("power.cap.max"); c[hour] = Math.Max(c[hour], Math.Round(now)); }
+        }
+        // 记到正在用的程序上
+        void Hand(int what, double n) { if (sApps && key != null && key != Day.HiddenKey && !Category.SystemParts.Contains(key)) day.HandsOf(key)[what] += n; }
 
         void Network(bool record, double[] h)
         {
@@ -192,17 +234,17 @@ namespace WinRecap
         public void SaveNow()
         {
             lastSave = DateTime.UtcNow;
-            try { store.Save(day); } catch (IOException) { } catch (UnauthorizedAccessException) { } // 下一分钟重试
+            try { store.Save(day); if (plus != null) store.SavePlus(plus); } catch (IOException) { } catch (UnauthorizedAccessException) { } // 下一分钟重试
         }
 
         protected override void WndProc(ref Message m)
         {
             bool on = !paused && !locked;
-            if (m.Msg == Native.WM_INPUT && on && sInput) Mouse(m.LParam);
+            if (m.Msg == Native.WM_INPUT && (on || watch.Listening)) Input(m.LParam, on);
             else if (m.Msg == Native.WM_CLIPBOARDUPDATE && on && sInput)
             {
                 DateTime t = DateTime.UtcNow; // 一次复制常触发多次通知
-                if ((t - lastCopy).TotalMilliseconds > 500) day.Hours[DateTime.Now.Hour][Day.Copies]++;
+                if ((t - lastCopy).TotalMilliseconds > 500) { day.Hours[DateTime.Now.Hour][Day.Copies]++; Hand(2, 1); }
                 lastCopy = t;
             }
             else if (m.Msg == 0x219 && (int)m.WParam == 0x8000 && m.LParam != IntPtr.Zero && Marshal.ReadInt32(m.LParam, 4) == 2 && on && sDevice) day.Hours[DateTime.Now.Hour][Day.Usb]++; // 插入可移动磁盘
@@ -216,26 +258,29 @@ namespace WinRecap
             base.WndProc(ref m);
         }
 
-        void Mouse(IntPtr handle)
+        void Input(IntPtr handle, bool on)
         {
             uint size = 256; uint got = Native.GetRawInputData(handle, 0x10000003, rawBuffer, ref size, (uint)headerSize);
-            if (got == uint.MaxValue || got < headerSize + 24 || Marshal.ReadInt32(rawBuffer) != 0) return;
+            if (got == uint.MaxValue || got < headerSize + 16) return;
+            if (Marshal.ReadInt32(rawBuffer) == 1) { if (on && plus != null) watch.OnKey(Marshal.ReadInt16(rawBuffer, headerSize + 6), (Marshal.ReadInt16(rawBuffer, headerSize + 2) & 1) != 0, plus, key == Day.HiddenKey || key != null && Category.SystemParts.Contains(key) ? null : key, hint == "game", DateTime.Now); return; }
+            if (!on || got < headerSize + 24 || Marshal.ReadInt32(rawBuffer) != 0) return;
             int buttons = (ushort)Marshal.ReadInt16(rawBuffer, headerSize + 4);
             if (buttons != 0)
             {
                 double[] h = day.Hours[DateTime.Now.Hour];
-                if ((buttons & 0x15) != 0) h[Day.Clicks]++;
-                if ((buttons & 0x400) != 0) h[Day.Wheel] += Math.Abs(Marshal.ReadInt16(rawBuffer, headerSize + 6)) / 120.0;
+                if (sInput && (buttons & 0x15) != 0) { h[Day.Clicks]++; Hand(0, 1); } if (sInput) for (int i = 0; i < 5; i++) if ((buttons & new[] { 1, 4, 16, 64, 256 }[i]) != 0) day.Hourly(new[] { "mouse.left", "mouse.right", "mouse.middle", "mouse.back", "mouse.forward" }[i])[DateTime.Now.Hour]++; if (plus != null && (buttons & 1) != 0) { Native.POINT c; if (Native.GetCursorPos(out c)) watch.OnClick(new Point(c.X, c.Y), DateTime.UtcNow, key == Day.HiddenKey ? null : key, hint == "game", plus); }
+                if (sInput && (buttons & 0x400) != 0) { double roll = Marshal.ReadInt16(rawBuffer, headerSize + 6) / 120.0; h[Day.Wheel] += Math.Abs(roll); day.Hourly(roll > 0 ? "wheel.up" : "wheel.down")[DateTime.Now.Hour] += Math.Abs(roll); Hand(1, Math.Abs(roll)); }
             }
             int now = Environment.TickCount; if (unchecked(now - cursorTick) < 15) return; // 高回报率鼠标也只取约 60 次/秒
             cursorTick = now; Native.POINT p; if (!Native.GetCursorPos(out p)) return;
+            if (plus != null) watch.OnMove(new Point(p.X, p.Y), plus); if (!sInput) { cursor = p; return; }
             double dx = p.X - cursor.X, dy = p.Y - cursor.Y; cursor = p; // 只累加距离，不保存坐标
-            if (dx != 0 || dy != 0) day.Hours[DateTime.Now.Hour][Day.Meters] += Math.Sqrt(dx * dx + dy * dy) * metersPerPixel;
+            if (dx != 0 || dy != 0) { double far = Math.Sqrt(dx * dx + dy * dy) * metersPerPixel; day.Hours[DateTime.Now.Hour][Day.Meters] += far; Hand(3, far); }
         }
 
         public void Dispose()
         {
-            timer.Dispose(); SaveNow(); tray.Visible = false; tray.Dispose(); sound.Release();
+            timer.Dispose(); stay.End(day, DateTime.Now.Hour); SaveNow(); tray.Visible = false; tray.Dispose(); sound.Release();
             Native.WTSUnRegisterSessionNotification(Handle); Native.RemoveClipboardFormatListener(Handle); DestroyHandle(); Marshal.FreeHGlobal(rawBuffer);
         }
     }

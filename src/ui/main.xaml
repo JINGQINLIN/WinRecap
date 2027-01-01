@@ -12,6 +12,7 @@
     </DockPanel></Grid>
     <Border Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="10,0,0,0" Margin="0,40,0,0"><ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Hidden" Focusable="False"><ContentControl x:Name="Page" Margin="40,32,36,36" Focusable="False" MaxWidth="820"/></ScrollViewer></Border>
     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"><Button x:Name="Min" Style="{DynamicResource Chrome}" Content="&#xE921;"/><Button x:Name="Max" Style="{DynamicResource Chrome}" Content="&#xE922;"/><Button x:Name="Close" Style="{DynamicResource Chrome}" Content="&#xE8BB;"/></StackPanel>
+    <Border x:Name="Snack" Grid.Column="1" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24,0,24,28" MaxWidth="520" CornerRadius="12" Padding="20,13" Background="{DynamicResource Ink}"><TextBlock x:Name="SnackText" FontSize="14" Foreground="{DynamicResource Surface}" TextWrapping="Wrap"/></Border>
     <Grid x:Name="News" Grid.ColumnSpan="2" Background="#66000000" Visibility="Collapsed"><Border Width="460" MaxHeight="520" VerticalAlignment="Center" Background="{DynamicResource Surface}" CornerRadius="14" Padding="30,28,30,24"><DockPanel>
       <TextBlock x:Name="NewsTitle" DockPanel.Dock="Top" FontFamily="{DynamicResource Display}" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,6"/>
       <Button x:Name="NewsOk" DockPanel.Dock="Bottom" Style="{DynamicResource Primary}" HorizontalAlignment="Right" MinWidth="88" Margin="0,20,0,0"/>

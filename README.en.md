@@ -4,7 +4,7 @@
 
 WinRecap records how you use your Windows PC, so you can look back on a week, a month or a whole year of it. It tracks how long each program is in the foreground and writes an HTML report at the end of every week, month, quarter and year. It can also read the session records that Claude Code, Codex, Cursor and similar tools keep on your disk, and count conversation turns and tokens.
 
-It is written in C# with no third-party dependencies. The installer is only 0.6 MB and the background process uses about 35 MB of memory. All data is recorded and processed on your PC. The app and its reports come in English and Chinese.
+It is written in C# with no third-party dependencies. The installer is about 1 MB and the background process uses about 50 MB of memory. All data is recorded and processed on your PC. The app and its reports come in English and Chinese.
 
 ![First screen of a yearly report](docs/en/ui/report.png)
 
@@ -31,6 +31,8 @@ Reports are written at 9 am after the period ends, so the weekly one arrives on 
 Data is stored in `WinRecap` under your user folder. Two files there are meant to be edited by hand. `categories.txt` corrects program categories, one per line, such as `myapp.exe=Office`. Programs listed in `hidden.txt` are merged into a single "hidden" entry, in past records too.
 
 The yearly report has a Recap that plays your year full screen, from your PC persona to your latest night, and lets you save the cards you like as images.
+
+Reports also draw some of the data as pictures: a city with a building for each program, strata of your disk by year, a meadow grown from closed windows, screen territory, the Recycle Bin, and the busiest and sleepiest CPU cores. Several can be turned into wallpapers at your screen's resolution.
 
 The Performance page shows live CPU, GPU, memory, disk and network activity, along with your PC's specifications.
 
@@ -59,7 +61,9 @@ The first line is the total for 2 pm: 3252 seconds active, 220 idle, 54 program 
 
 Besides usage time, WinRecap records mouse clicks and distance, the number of copies, time with sound playing, total network traffic, and CPU and memory load. Each can be turned off. Microphone and camera time and the number of downloads and screenshots are off by default.
 
-For the time before you installed it, reports fill in what they can from the Windows event log and battery report. The event log usually goes back a few weeks to a few months. It measures how long the screen was on, which is more than the time you actually used the PC, so reports list the two separately.
+Since 0.6 it also records how often you go back and forth between programs, the first and last program each day, which program is making sound, CPU time per program, time with the busy cursor and programs that stop responding, and free disk space and the size of common folders. Again, only counts and durations. Since 0.7 it also records how long each program's windows stay open and where they sit on screen (on a 48×27 grid, never their titles), how busy each CPU core is, the number of items in the Recycle Bin, and the total size of files in common folders by type and by the year they were last changed. It also keeps how long each stay in a program lasts, clicks, scrolls and copies per program, memory and data read or written per program, how many items sit on the desktop and in Downloads, battery level and plugging in, and GPU load.
+
+For the time before you installed it, reports fill in what they can from the Windows event log and battery report. The event log usually goes back a few weeks to a few months, so since 0.7 the number of startups, crashes and updates and the list of installed software are copied to the data folder every day. The log measures how long the screen was on, which is more than the time you actually used the PC, so reports list the two separately.
 
 ## AI usage
 
@@ -71,7 +75,9 @@ Some tools clean up old sessions, so WinRecap saves its totals every 6 hours. Ev
 
 ## Privacy
 
-WinRecap does not record keyboard input (including the number of key presses), window titles, URLs, document names, clipboard contents, the screen or audio. AI session files contain your conversations. WinRecap only reads fields such as time, model and tokens, and never writes the text to its own data.
+WinRecap does not record what you type, window titles, URLs, document names, clipboard contents, the screen or audio. AI session files contain your conversations. WinRecap only reads fields such as time, model and tokens, and never writes the text to its own data.
+
+Enhanced reports are off by default. Turning them on adds three things: how often each key is pressed per day and how much you type per hour and per program (without any order, so nothing you typed can be recovered), rage clicks, and where the mouse passes on screen. While they are off, the program does not listen to the keyboard at all. Antivirus software may warn about it.
 
 Note that:
 

@@ -41,7 +41,7 @@ namespace WinRecap
         {
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
             var q = (HttpWebRequest)WebRequest.Create(url); q.UserAgent = "WinRecap"; q.AllowAutoRedirect = follow; q.Timeout = q.ReadWriteTimeout = 20000;
-            HttpWebResponse r; try { r = (HttpWebResponse)q.GetResponse(); } catch (WebException e) { throw new IOException(Lang.T("无法从 GitHub 获取更新：", "Could not get the update from GitHub: ") + e.Message, e); }
+            HttpWebResponse r; try { r = (HttpWebResponse)q.GetResponse(); } catch (WebException e) { throw new IOException(Lang.T("连不上 GitHub，稍后再试", "Could not reach GitHub. Try again later"), e); }
             if (!Trusted(r.ResponseUri)) { r.Dispose(); throw new IOException(Lang.T("更新地址不正确", "Unexpected download address")); }
             return r;
         }
@@ -55,7 +55,7 @@ namespace WinRecap
                     return m.ToArray();
                 }
             }
-            catch (WebException e) { throw new IOException(Lang.T("下载中断：", "The download was interrupted: ") + e.Message, e); }
+            catch (WebException e) { throw new IOException(Lang.T("下载中断，再试一次", "The download was interrupted. Try again"), e); }
         }
 
         // releases/latest 会跳转到最新版的标签页，从跳转地址里读出版本号
@@ -63,7 +63,8 @@ namespace WinRecap
         {
             using (var r = Get(Base + "latest", false))
             {
-                var m = Regex.Match(r.Headers["Location"] ?? "", @"/releases/tag/v([\d.]+)$"); if (!m.Success || Parse(m.Groups[1].Value) == null) throw new IOException(Lang.T("没有找到版本信息", "No version information found"));
+                string to = r.Headers["Location"] ?? ""; if (to.EndsWith("/releases")) return Installer.Version; // 还没有发布过任何版本
+                var m = Regex.Match(to, @"/releases/tag/v([\d.]+)$"); if (!m.Success || Parse(m.Groups[1].Value) == null) throw new IOException(Lang.T("暂时查不到新版本", "Could not check for a new version"));
                 return m.Groups[1].Value;
             }
         }

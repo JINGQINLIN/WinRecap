@@ -102,9 +102,12 @@ namespace WinRecap
             }
         }
 
+        static int perfTab; static IEnumerable<Part> Parts(DependencyObject o) { for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) { var c = VisualTreeHelper.GetChild(o, i); var p = c as Part; if (p != null) yield return p; else foreach (var x in Parts(c)) yield return x; } }
         static UIElement PerfPage(Window w)
         {
-            var root = new StackPanel(); var up = T("", 13, "Ink2"); up.HorizontalAlignment = HorizontalAlignment.Right; up.VerticalAlignment = VerticalAlignment.Top; up.Margin = new Thickness(0, 14, 0, 0); var head = new Grid(); head.Children.Add(Title(L("性能", "Performance"))); head.Children.Add(up); root.Children.Add(head);
+            var page = new StackPanel(); var root = new StackPanel(); var config = new StackPanel(); config.Children.Add(At(T(L("正在读取…", "Reading…"), 14, "Ink2"), 5, 0, 0, 0)); var head = new Grid(); head.Children.Add(Title(L("性能", "Performance"))); page.Children.Add(head); page.Children.Add(root); page.Children.Add(config);
+            Action<bool> side = move => { root.Visibility = perfTab == 0 ? Visibility.Visible : Visibility.Collapsed; config.Visibility = perfTab == 1 ? Visibility.Visible : Visibility.Collapsed; if (!move) return; Motion.Stagger(perfTab == 0 ? root : config); if (perfTab == 1) foreach (var p in Parts(config)) p.Enter(80); };
+            var tabs = Segments(L("性能", "Performance"), new[] { L("实时", "Live"), L("配置", "Specs") }, perfTab, i => { perfTab = i; side(true); }); tabs.HorizontalAlignment = HorizontalAlignment.Right; tabs.VerticalAlignment = VerticalAlignment.Top; tabs.Margin = new Thickness(0, 4, 0, 0); head.Children.Add(tabs); side(false);
             string[] names = { L("处理器", "CPU"), L("显卡", "GPU"), L("内存", "Memory"), L("硬盘", "Disk") }; var history = Enumerable.Range(0, 6).Select(i => new List<double>()).ToArray(); PerfSample now = null; Specs spec = null; bool alive = true, ticked = false; Action paint = null;
 
             // 四个仪表，点选后下方显示对应的详情
@@ -129,15 +132,15 @@ namespace WinRecap
             var rows = Enumerable.Range(0, 6).Select(i => new ProcRow()).ToList(); foreach (var r in rows) root.Children.Add(r.View); var known = new Dictionary<string, string>(); foreach (var d in store.LoadRange(DateTime.Today.AddDays(-7), DateTime.MaxValue)) foreach (var a in d.Apps) known[a.Key] = a.Value.Name; var hidden = store.Hidden();
 
             // 配置
-            var ch = new Grid(); ch.Children.Add(T(L("配置", "System"), 17, "Ink", true)); Button copy = null; var list = new List<string[]>(); copy = B(L("复制", "Copy"), "Quiet", delegate { try { Clipboard.SetText(string.Join("\r\n", list.Select(x => x[0] + "\t" + x[1]))); copy.Content = L("已复制", "Copied"); } catch (System.Runtime.InteropServices.ExternalException) { } }); copy.HorizontalAlignment = HorizontalAlignment.Right; copy.IsEnabled = false; ch.Children.Add(copy); var config = new StackPanel(); root.Children.Add(At(ch, 0, 36, 0, 2)); root.Children.Add(config);
+            Button copy = null; var list = new List<string[]>(); Action<PerfSample> rig = null;
 
             paint = delegate
             {
                 chart.Series = new[] { history[perfPick] }; if (ticked) chart.Advance(); else chart.InvalidateVisual(); if (now == null) return; var s = now; double[] v = { s.Cpu, s.Gpu, s.Mem, s.Disk }; for (int i = 0; i < 4; i++) { gauges[i].To(v[i]); reads[i].Text = Math.Round(v[i]) + "%"; }
-                up.Text = L("已运行 ", "Up ") + Span(Specs.Uptime); cores.Visibility = perfPick == 0 ? Visibility.Visible : Visibility.Collapsed; cores.Values = s.Cores; cores.InvalidateVisual(); drives.Visibility = perfPick == 3 ? Visibility.Visible : Visibility.Collapsed; var f = new List<string[]>(); Action<string, string, string> add = (zh, en, t) => f.Add(new[] { L(zh, en), t }); var c = spec ?? new Specs();
+                if (rig != null && perfTab == 1) rig(s); cores.Visibility = perfPick == 0 ? Visibility.Visible : Visibility.Collapsed; cores.Values = s.Cores; cores.InvalidateVisual(); drives.Visibility = perfPick == 3 ? Visibility.Visible : Visibility.Collapsed; var f = new List<string[]>(); Action<string, string, string> add = (zh, en, t) => f.Add(new[] { L(zh, en), t }); var c = spec ?? new Specs();
                 if (perfPick == 0)
                 {
-                    device.Text = c.Cpu; add("频率", "Clock", s.Clock > 0 ? (s.Clock / 1000).ToString("0.00") + " GHz" : ""); add("基准频率", "Base clock", c.BaseClock > 0 ? (c.BaseClock / 1000).ToString("0.00") + " GHz" : ""); add("功耗", "Power", s.Power > 0 ? s.Power.ToString("0.0") + " W" : ""); add("机身温度", "System temp", s.Temp > 0 ? Math.Round(s.Temp) + " °C" : "");
+                    device.Text = c.Cpu; add("频率", "Clock", s.Clock > 0 ? (s.Clock / 1000).ToString("0.00") + " GHz" : ""); add("基准频率", "Base clock", c.BaseClock > 0 ? (c.BaseClock / 1000).ToString("0.00") + " GHz" : ""); add("功耗", "Power", s.Power > 0 ? s.Power.ToString("0.0") + " W" : "");
                     add("核心 / 线程", "Cores / threads", c.Cores > 0 ? c.Cores + " / " + c.Threads : ""); add("缓存 L2 / L3", "Cache L2 / L3", c.L3 > 0 ? c.L2.ToString("0.#") + " / " + c.L3.ToString("0.#") + " MB" : ""); add("进程 / 线程", "Processes / threads", Num(s.Processes) + " / " + Num(s.Threads)); add("句柄", "Handles", Num(s.Handles));
                 }
                 else if (perfPick == 1)
@@ -162,9 +165,9 @@ namespace WinRecap
             {
                 Action<string, string, string> add = (zh, en, t) => { if (!string.IsNullOrWhiteSpace(t)) list.Add(new[] { L(zh, en), t }); }; add("整机", "Computer", spec.Machine); add("系统", "Windows", spec.Os); add("处理器", "CPU", spec.Cpu); add("显卡", "GPU", string.Join(Lang.Sep, now.Gpus.Select(g => g.Name).Distinct())); add("内存", "Memory", spec.Memory);
                 foreach (var d in spec.Disks.OrderBy(x => x.Key)) add("硬盘", "Disk", d.Value[0] + " · " + d.Value[1]); add("主板", "Motherboard", spec.Board); add("BIOS", "BIOS", spec.Bios); add("屏幕", "Display", spec.Screen); add("电池", "Battery", spec.Battery);
-                foreach (var x in list) { var t = T(x[1], 14, "Ink"); t.TextAlignment = TextAlignment.Right; t.MaxWidth = 460; config.Children.Add(Row(null, x[0], null, t, 10)); } copy.IsEnabled = true;
+                rig = Config(config, spec, now, b => { copy = b; b.Click += delegate { try { Clipboard.SetText(string.Join("\r\n", list.Select(x => x[0] + "\t" + x[1]))); copy.Content = L("已复制", "Copied"); } catch (System.Runtime.InteropServices.ExternalException) { } }; });
             };
-            root.Loaded += async delegate
+            page.Loaded += async delegate
             {
                 PerfReader reader = null;
                 try
@@ -175,7 +178,7 @@ namespace WinRecap
                         if (w.WindowState != WindowState.Minimized)
                         {
                             var s = await Task.Run(() => reader.Read()); if (!alive) break; now = s; double[] v = { s.Cpu, s.Gpu, s.Mem, s.Disk, s.Down, s.Up }; for (int i = 0; i < 6; i++) { history[i].Add(v[i]); if (history[i].Count > Trend.Points) history[i].RemoveAt(0); }
-                            if (spec == null && specs.IsCompleted) { spec = specs.Status == TaskStatus.RanToCompletion ? specs.Result : new Specs(); configure(); } ticked = true; paint();
+                            if (spec == null && specs.IsCompleted) { spec = specs.Status == TaskStatus.RanToCompletion ? specs.Result : new Specs(); configure(); rig(s); if (perfTab == 1) Motion.Stagger(config); } ticked = true; paint();
                         }
                         await Task.Delay(1000);
                     }
@@ -183,7 +186,7 @@ namespace WinRecap
                 catch (System.ComponentModel.Win32Exception e) { device.Text = e.Message; }
                 finally { if (reader != null) reader.Dispose(); }
             };
-            root.Unloaded += delegate { alive = false; }; paint(); return root;
+            page.Unloaded += delegate { alive = false; }; paint(); return page;
         }
 
         // 名称、横条、数值，和概览里的程序列表同一样式

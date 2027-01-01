@@ -20,7 +20,7 @@ namespace WinRecap
                 if (args.Contains("/S") || args.Contains("--silent")) { Installer.Install(store, exe, d >= 0 && d + 1 < args.Length ? Path.GetFullPath(args[d + 1]) : Installer.InstalledDir() ?? Installer.DefaultDir, !args.Contains("--no-autostart"), args.Contains("--desktop")); return 0; }
                 Ui.Setup(store); Ui.App.Run(Ui.SetupWindow(exe)); return 0;
             }
-            catch (Exception e) { if (!args.Contains("/S") && !args.Contains("--silent")) MessageBox.Show(e.Message, "WinRecap"); return 1; }
+            catch (Exception e) { if (!args.Contains("/S") && !args.Contains("--silent")) Ui.Fail(new Store(Program.DefaultRoot), e.Message); return 1; }
         }
     }
 }
