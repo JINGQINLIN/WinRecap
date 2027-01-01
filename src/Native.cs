@@ -105,12 +105,40 @@ namespace WinRecap
             return path;
         }
 
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr param);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, int which);
+        [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int value, int size);
+        [StructLayout(LayoutKind.Sequential)] struct CURSORINFO { public int Size, Flags; public IntPtr Cursor; public int X, Y; }
+        [DllImport("user32.dll")] static extern bool GetCursorInfo(ref CURSORINFO c);
+        [DllImport("user32.dll")] static extern IntPtr LoadCursor(IntPtr module, int id);
+        [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern IntPtr HungWindowFromGhostWindow(IntPtr h);
+        static readonly IntPtr Wait = LoadCursor(IntPtr.Zero, 32514), Starting = LoadCursor(IntPtr.Zero, 32650);
+        // 鼠标现在是不是系统的转圈
+        public static bool BusyCursor() { var c = new CURSORINFO(); c.Size = Marshal.SizeOf(c); return GetCursorInfo(ref c) && c.Cursor != IntPtr.Zero && (c.Cursor == Wait || c.Cursor == Starting); }
+        // 程序卡死后，系统会用一个替身窗口盖住它，这里找回原来的窗口
+        public static IntPtr RealWindow(IntPtr h) { IntPtr r = HungWindowFromGhostWindow(h); return r == IntPtr.Zero ? h : r; }
+
+        // 只数任务栏上会出现的窗口有几个，不看是什么
+        public static int WindowCount() { return Windows().Count; }
+        public static System.Collections.Generic.List<IntPtr> Windows()
+        {
+            var l = new System.Collections.Generic.List<IntPtr>(); EnumWindows(delegate(IntPtr h, IntPtr p) { int hidden; if (IsWindowVisible(h) && GetWindow(h, 4) == IntPtr.Zero && (GetWindowLong(h, -20) & 0x80) == 0 && (DwmGetWindowAttribute(h, 14, out hidden, 4) != 0 || hidden == 0)) l.Add(h); return true; }, IntPtr.Zero); return l;
+        }
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int size);
+        // 商店应用关掉后窗口还在，只是被系统藏起来；其他窗口被藏起来是因为在另一个虚拟桌面，仍算开着
+        public static bool WindowAlive(IntPtr h) { int hidden; if (!IsWindowVisible(h)) return false; if (DwmGetWindowAttribute(h, 14, out hidden, 4) != 0 || hidden == 0) return true; var s = new StringBuilder(64); GetClassName(h, s, 64); return s.ToString() != "ApplicationFrameWindow"; }
+
         public static double MetersPerPixel()
         {
             IntPtr dc = GetDC(IntPtr.Zero);
             try { double mm = GetDeviceCaps(dc, 4), px = GetDeviceCaps(dc, 118); if (px <= 0) px = GetDeviceCaps(dc, 8); return mm > 0 && px > 0 ? mm / px / 1000 : 0.000265; }
             finally { ReleaseDC(IntPtr.Zero, dc); }
         }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SystemParametersInfo(int action, int n, string value, int flags);
+        public static bool Wallpaper(string file) { return SystemParametersInfo(20, 0, file, 3); } // 只在用户点了“设为桌面”时调用
 
         public static string KnownFolder(string guid)
         {

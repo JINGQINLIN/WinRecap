@@ -35,7 +35,7 @@ namespace WinRecap
         public static List<Day> Days(DateTime until)
         {
             int year = until.Year; var r = new Random(20); var days = new List<Day>(); Func<double, double, double> R = (a, b) => a + r.NextDouble() * (b - a);
-            Func<DateTime, string> phase = t => t.Month == 2 && t.Day >= 14 && t.Day <= 23 ? "holiday" : t.Month == 10 && t.Day <= 7 ? "holiday" : t.Month == 7 && t.Day >= 11 && t.Day <= 19 ? "away" : t.Month == 6 && t.Day <= 18 ? "sprint" : t.Month >= 3 && t.Month <= 6 ? "build" : t.Month >= 8 && t.Month <= 10 ? "design" : t.Month == 12 ? "wrap" : "normal"; string ph = "";
+            Func<DateTime, string> phase = t => t.Month == 2 && t.Day >= 14 && t.Day <= 23 ? "holiday" : t.Month == 10 && t.Day <= 7 ? "holiday" : t.Month == 7 && t.Day >= 11 && t.Day <= 19 ? "away" : t.Month == 6 && t.Day <= 18 ? "sprint" : t.Month >= 3 && t.Month <= 6 ? "build" : t.Month >= 8 && t.Month <= 10 ? "design" : t.Month == 12 ? "wrap" : "normal"; string ph = ""; int trash = 30;
             var apps = new[] {
                 P("code.exe", "Visual Studio Code", (h, w, m) => (w ? 6 : 26) * (ph == "sprint" ? 1.7 : ph == "build" ? 1.35 : ph == "design" ? .7 : 1)), P("msedge.exe", "Microsoft Edge", (h, w, m) => 21), P("weixin.exe", "微信", (h, w, m) => h == 12 || h == 18 || h > 21 ? 16 : 8), P("windowsterminal.exe", "Windows Terminal", (h, w, m) => (w ? 2 : 8) * (ph == "sprint" ? 1.6 : 1)),
                 P("figma.exe", "Figma", (h, w, m) => w ? 1 : ph == "design" ? 19 : 5), P("winword.exe", "Microsoft Word", (h, w, m) => ph == "wrap" ? 13 : 3), P("powerpnt.exe", "Microsoft PowerPoint", (h, w, m) => ph == "wrap" ? 9 : 2), P("obsidian.exe", "Obsidian", (h, w, m) => h < 10 || h > 21 ? 9 : 5), P("wemeetapp.exe", "腾讯会议", (h, w, m) => !w && (h == 10 || h == 15) ? 12 : 0),
@@ -56,16 +56,54 @@ namespace WinRecap
                     var w = apps.Select(a => a.Weight(h, off, t.Month) * R(.25, 1.2) * (a.Exe == "wemeetapp.exe" ? (meet ? 5 : 0) : 1)).ToArray(); double sum = w.Sum();
                     for (int i = 0; i < apps.Length; i++) { double q = sec * w[i] / sum; if (q < 15) continue; AppUse a = d.App(apps[i].Exe, apps[i].Name, apps[i].Hint); a.Hours[h] = q; a.Opens += Math.Max(1, (int)(v[Day.Switches] * w[i] / sum)); a.Longest = Math.Max(a.Longest, q * R(.25, .7) * (i == 0 && h == focusHour ? 2.6 : 1)); }
                 }
-                if (d.Apps.Count == 0) continue; d.Unlocks = r.Next(3, 13); days.Add(d);
+                if (d.Apps.Count == 0) continue; d.Unlocks = r.Next(3, 13); days.Add(d); var q2 = new Random(t.DayOfYear * 7 + year); var order = d.Apps.OrderByDescending(a => a.Value.Hours.Sum()).Select(a => a.Key).ToList();
+                for (int i = 0; i < Math.Min(6, order.Count); i++) for (int j = i + 1; j < Math.Min(6, order.Count); j++) { int n = q2.Next(2, 34) / (i + j); if (n > 0) d.Pairs[string.CompareOrdinal(order[i], order[j]) < 0 ? order[i] + "\t" + order[j] : order[j] + "\t" + order[i]] = n; }
+                d.FirstApp = q2.NextDouble() < .58 ? "weixin.exe" : order[q2.Next(Math.Min(3, order.Count))]; d.LastApp = q2.NextDouble() < .44 ? "bilibili.exe" : order[q2.Next(Math.Min(3, order.Count))];
+                for (int h = 0; h < 24; h++) { double act = d.Hours[h][Day.Active]; if (act <= 0) continue; d.Hourly("windows.max")[h] = q2.Next(5, 24) + (ph == "sprint" ? 9 : 0); }
+                foreach (string k in order.Take(8)) { d.LoadOf(k)[0] = d.Apps[k].Hours.Sum() * (.1 + q2.NextDouble() * .5); if (k == "cloudmusic.exe" || k == "bilibili.exe" || k == "wemeetapp.exe" || k == "steam_game.exe") d.LoadOf(k)[1] = d.Apps[k].Hours.Sum() * (k == "cloudmusic.exe" ? 9 : .9); } d.LoadOf("example-sync.exe")[0] = 900 + q2.Next(1500); foreach (string k in order.Take(5)) if (q2.NextDouble() < .6) d.StuckOf(k)[0] = q2.Next(2, 40); if (q2.NextDouble() < .12) { var z = d.StuckOf(new[] { "wemeetapp.exe", "jianyingpro.exe", "powerpnt.exe" }[q2.Next(3)]); z[1] = q2.Next(6, 70); z[2] = q2.Next(1, 3); }
+                foreach (string k in order.Take(9)) { double[] life = d.LifeOf(k); double[] mix = k == "explorer.exe" ? new[] { 9, 12, 5, 1.2, .2, 0, 0 } : k == "code.exe" ? new[] { .3, .5, 1, 1.2, 1, .5, .06 } : k == "msedge.exe" ? new[] { 3, 4, 4, 2, .8, .2, .02 } : new[] { .8, 1, 1.4, .9, .5, .12, .01 }; for (int i = 0; i < 7; i++) life[i] = Math.Floor(mix[i] * 2 * q2.NextDouble()) + (q2.NextDouble() < mix[i] % 1 ? 1 : 0); life[7] = k == "code.exe" && t.DayOfYear % 90 == 80 ? 86400 * 11.4 : 3600 * (1 + q2.NextDouble() * 30); }
+                foreach (var z in new[] { new object[] { "code.exe", "5,2,26,20", "8,3,24,19", .5 }, new object[] { "msedge.exe", "24,1,23,23", "20,2,26,22", .45 }, new object[] { "weixin.exe", "1,11,15,13", "2,12,14,12", .1 }, new object[] { "windowsterminal.exe", "4,18,24,8", "6,17,22,9", .1 }, new object[] { "cloudmusic.exe", "33,18,14,8", "32,17,14,9", .05 }, new object[] { "obsidian.exe", "0,0,16,12", "1,1,15,12", .1 } }) if (d.Apps.ContainsKey((string)z[0])) { var land = d.LandOf((string)z[0], true); double use = d.Apps[(string)z[0]].Hours.Sum(); land.Full = Math.Round(use * (double)z[3]); land.Spots[(string)z[1]] = Math.Round(use * .3); land.Spots[(string)z[2]] = Math.Round(use * .2); }
+                double busy = d.Hours.Sum(h => h[Day.Active]); for (int i = 0; i < 14; i++) { var c = d.CoreOf(i); c.Class = i < 6 ? 1 : 0; c.Threads = i < 6 ? 2 : 1; c.Total = busy * c.Threads; c.Busy = c.Total * new[] { .21, .13, .17, .11, .26, .09, .07, .062, .055, .058, .03, .024, .011, .006 }[i] * (.7 + q2.NextDouble() * .6); }
+                double charge = 80; for (int h = 0; h < 24; h++) { if (d.Hours[h][Day.Active] <= 0) continue; bool away = d.Hours[h][Day.Battery] > 0; double was = charge; charge = away ? Math.Max(18, charge - 9 - q2.NextDouble() * 9) : Math.Min(80, charge + 34); d.Hourly("power.high.max")[h] = Math.Round(Math.Max(was, charge)); d.Hourly("power.used.max")[h] = 100 - Math.Round(Math.Min(was, charge)); if (away && was >= 79) d.Hourly("power.unplug")[h] = 1; if (!away && was < 79) d.Hourly("power.plug")[h] = 1; } d.Hourly("power.cap.max")[12] = 80;
+                trash += q2.Next(0, 14); bool emptied = trash > 260 || t.Month == 9 && t.Day == 13; int hour = Array.FindIndex(d.Hours, h => h[Day.Active] > 0); d.Hourly("bin.seen.max")[hour] = 1; d.Hourly("bin.items.max")[hour] = trash; d.Hourly("bin.mb.max")[hour] = trash * 21; if (emptied) { d.Hourly("bin.empty")[hour] = 1; d.Hourly("bin.out")[hour] = trash * 21; trash = 0; }
             }
             // 冲刺周里最长的一次专注
             var peak = days.FirstOrDefault(x => x.Date == year + "-06-10"); if (peak != null) peak.Apps["code.exe"].Longest = 9420; return days;
         }
 
+        // 磁盘：平时慢慢变满，六月装了大东西，九月大扫除
+        public static List<DiskDay> Disk(int year)
+        {
+            var r = new Random(8); var l = new List<DiskDay>(); double c = 238, d = 610, dl = 24, desk = 9, app = 61, prog = 48, vid = 120, docs = 18;
+            for (var t = new DateTime(year, 1, 1); t.Year == year; t = t.AddDays(1))
+            {
+                double g = r.NextDouble() * .9, h = r.NextDouble() * .5; c += g + h - .42; dl += g * .6; app += h * .5; docs += .02; if (t.Month == 6 && t.Day == 6) { c += 46; prog += 46; } if (t.Month == 9 && t.Day == 13) { c -= 118; dl -= 74; app -= 31; prog -= 13; } if (r.NextDouble() < .06) { double v = r.Next(4, 22); d += v; vid += v; } if (t.Month == 11 && t.Day == 21) { d -= 160; vid -= 160; } if (r.NextDouble() < .03) { double v = Math.Min(dl * .5, r.Next(3, 14)); c -= v; dl -= v; }
+                var x = new DiskDay { Date = t.ToString("yyyy-MM-dd") }; x.Volumes["C:"] = new[] { 512e9, (512 - Math.Min(500, c)) * 1e9 }; x.Volumes["D:"] = new[] { 1000e9, (1000 - Math.Min(980, d)) * 1e9 }; foreach (var f in new Dictionary<string, double> { { "downloads", dl }, { "desktop", desk }, { "appdata", app }, { "programs", prog }, { "videos", vid }, { "documents", docs } }) x.Folders[f.Key] = Math.Max(1, f.Value) * 1e9; l.Add(x);
+            }
+            return l;
+        }
+        // 文件的年份：越近的年份越多，中间有一年拍了很多照片
+        public static Strata Rock(int year)
+        {
+            var r = new Random(6); var s = new Strata { Date = year + "-12-30" }; var kind = new Dictionary<string, double> { { "documents", 1.2 }, { "pictures", 7 }, { "videos", 16 }, { "downloads", 9 }, { "desktop", 3 }, { "music", 1.4 } }; for (int y = year - 14; y <= year; y++) foreach (var k in kind) { double age = year - y, g = k.Value * Math.Exp(-age / 4.5) * (.5 + r.NextDouble()) * (y == year - 8 && k.Key == "pictures" ? 9 : y == year - 11 ? .1 : 1); if (age > 9 && k.Key == "videos" || g < .01) continue; s.Rows[k.Key + "\t" + y] = new[] { g * 1e9, Math.Ceiling(g * (k.Key == "documents" ? 300 : k.Key == "pictures" ? 210 : k.Key == "videos" ? 4 : 28)) }; } return s;
+        }
+        public static List<Plus> PlusDays(List<Day> days)
+        {
+            var r = new Random(4); const string freq = "EEEETTTAAAOOOIIINNNSSSHHRRDDLLUUCMFYWGPBVKXQJZ"; var l = new List<Plus>(); Func<double> gauss = () => Math.Sqrt(-2 * Math.Log(1 - r.NextDouble())) * Math.Cos(2 * Math.PI * r.NextDouble());
+            double[][] spots = { new[] { .5, .45, .17, .16 }, new[] { .16, .5, .05, .24 }, new[] { .5, .965, .18, .012 }, new[] { .955, .04, .03, .02 }, new[] { .4, .06, .2, .02 }, new[] { .985, .5, .006, .24 }, new[] { .72, .62, .08, .12 } };
+            foreach (var d in days)
+            {
+                var p = new Plus(d.Date); double min = d.Hours.Sum(h => h[Day.Active]) / 60; int n = (int)(min * (14 + r.NextDouble() * 10)); for (int i = 0; i < n; i++) p.Key(freq[r.Next(freq.Length)].ToString()); foreach (var k in new Dictionary<string, double> { { "Space", .16 }, { "Backspace", .09 }, { "Enter", .05 }, { "Shift", .04 }, { "Ctrl", .05 }, { "Tab", .015 }, { "Alt", .012 }, { "Esc", .008 }, { ",", .02 }, { ".", .02 }, { "Left", .01 }, { "Down", .02 }, { "Up", .014 }, { "Right", .01 }, { "1", .012 }, { "2", .01 }, { "0", .009 }, { "3", .007 }, { "-", .008 }, { ";", .006 }, { "/", .006 }, { "Ctrl+S", .008 }, { "Ctrl+C", .007 }, { "Ctrl+V", .009 }, { "Ctrl+Z", .006 }, { "Alt+Tab", .009 }, { "Win", .003 }, { "Delete", .004 }, { "Caps", .002 }, { "F5", .002 } }) p.Keys[k.Key] = (int)(n * k.Value * (.7 + r.NextDouble() * .6));
+                int px = 64, py = 36; for (int i = 0; i < min / 2.2; i++) { var s = spots[r.Next(10) < 5 ? 0 : r.Next(spots.Length)]; int x = Math.Max(0, Math.Min(Plus.W - 1, (int)((s[0] + gauss() * s[2]) * Plus.W))), y = Math.Max(0, Math.Min(Plus.H - 1, (int)((s[1] + gauss() * s[3]) * Plus.H))), m = Math.Max(1, Math.Max(Math.Abs(x - px), Math.Abs(y - py))); double bend = gauss() * m * .12; for (int q = 1; q <= m; q++) { double u = (double)q / m, off = Math.Sin(u * Math.PI) * bend; int cx = Math.Max(0, Math.Min(Plus.W - 1, (int)(px + (x - px) * u + off * .5))), cy = Math.Max(0, Math.Min(Plus.H - 1, (int)(py + (y - py) * u - off))); p.Trail[cy * Plus.W + cx]++; } p.Clicks[y * Plus.W + x]++; px = x; py = y; }
+                if (r.NextDouble() < .3) p.Rage[new[] { "msedge.exe", "wemeetapp.exe", "explorer.exe", "figma.exe" }[r.Next(4)]] = r.Next(1, 4); l.Add(p);
+            }
+            return l;
+        }
+
         // 写出一套完整的演示环境：WinRecap.exe demo --home 文件夹，然后 WinRecap.exe --data 文件夹
         public static void Home(Store s, DateTime now)
         {
-            s.Create(); foreach (var d in Days(now)) s.Save(d); var set = new Settings(s.SettingsFile); var v = new List<string> { "onboarded", now.ToString("yyyy-MM-dd"), "demo", "1", "plan.time", "9:00", "scope.meeting", "1", "scope.files", "1" }; v.AddRange(Period.Baseline(now)); set.Set(v.ToArray());
+            s.Create(); var made = Days(now); foreach (var d in made) s.Save(d); foreach (var x in PlusDays(made)) s.SavePlus(x); DiskLog.Save(s, Disk(now.Year).Where(d => string.CompareOrdinal(d.Date, now.ToString("yyyy-MM-dd")) <= 0)); Rock(now.Year).Save(s); var set = new Settings(s.SettingsFile); var v = new List<string> { "onboarded", now.ToString("yyyy-MM-dd"), "demo", "1", "plan.time", "9:00", "scope.meeting", "1", "scope.files", "1", "plus", "1" }; v.AddRange(Period.Baseline(now)); set.Set(v.ToArray());
             Ai.Save(s, AiRows(now.Year).Where(u => string.CompareOrdinal(u.Date, now.ToString("yyyy-MM-dd")) <= 0), now); string info; var list = new List<Period>(); foreach (var q in new[] { Period.Of(PeriodKind.quarter, now).Prev(), Period.Of(PeriodKind.month, now).Prev(), Period.Of(PeriodKind.week, now).Prev().Prev(), Period.Of(PeriodKind.week, now).Prev() }) if (q.Start.Year == now.Year) list.Add(q);
             foreach (var p in list) { var at = p.End.AddHours(9); Program.Generate(s, p, at, null, out info); } Program.Generate(s, Period.Of(PeriodKind.year, now), now, null, out info);
         }
@@ -90,7 +128,7 @@ namespace WinRecap
             for (int i = 0; i < 12; i++) s.Installs[new DateTime(year, i + 1, 6 + i).ToString("yyyy-MM-dd")] = new[] { 17, 4, 6, 3, 8, 2, 5, 4, 3, 6, 2, 3 }[i];
             s.FileTypes["文档"] = 142; s.FileTypes["图片"] = 97; s.FileTypes["压缩包"] = 71; s.FileTypes["安装包"] = 58; s.FileTypes["音视频"] = 31; s.FileTypes["其他"] = 19;
             double full = 72800;
-            for (var t = new DateTime(year, 1, 5); t.Year == year; t = t.AddDays(7)) { full -= r.Next(0, 210); s.Battery.Add(new BatteryPeriod { Start = t, End = t.AddDays(7), Full = full, Design = 73000, ActiveMin = 7 * (380 + r.Next(0, 240)), OnBatteryMin = 7 * r.Next(40, 160) }); }
+            for (var t = new DateTime(year, 1, 5); t.Year == year; t = t.AddDays(7)) { full -= r.Next(0, 210); s.Battery.Add(new BatteryPeriod { Start = t, End = t.AddDays(7), Full = full, Design = 73000, ActiveMin = 7 * (380 + r.Next(0, 240)), OnBatteryMin = 7 * r.Next(40, 160) }); var b = s.Battery.Last(); double away = t.Month == 7 ? 2.6 : t.Month < 3 ? .5 : 1; b.OnBatteryMin *= away; b.Energy = b.OnBatteryMin * 155; b.Standby = r.Next(900, 5200); b.StandbyMin = r.Next(200, 2000); b.FullMin = 400 - t.DayOfYear * .08; if (t.Month == 9 && t.Day < 29 || t.Month == 10 && t.Day < 20) b.Full = Math.Round(full * .8); } s.ChargeCap = 80;
             for (var t = new DateTime(year, 10, 20); t.Year == year; t = t.AddDays(1)) s.Awake[t.ToString("yyyy-MM-dd")] = Enumerable.Range(0, 24).Select(h => h < 8 && h > 0 ? 0.0 : (double)r.Next(5, 60)).ToArray();
             s.CrashBy["星海旅人.exe"] = 18; s.CrashBy["renderer.exe"] = 13; s.CrashBy["example-sync.exe"] = 9; s.CrashBy["updater.exe"] = 7;
             string[] n = { "Visual Studio Code", "Google Chrome", "微信", "Windows Terminal", "星海旅人", "Figma", "Obsidian" }, c = { "开发", "浏览", "沟通", "开发", "游戏", "创作", "办公" };

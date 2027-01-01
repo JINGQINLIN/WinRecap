@@ -14,7 +14,7 @@ static class Tests
         Lang.Only("zh");
         string root = Path.Combine(Path.GetTempPath(), "winrecap-test-" + Guid.NewGuid().ToString("N"));
         try { Storage(root); } finally { if (Directory.Exists(root)) Clean(root); }
-        Recording();
+        Recording(); Habits(); Enhanced(); DiskSpace(); Desk(); Keeping();
         Reports(); Languages(); History(); Periods(); AiUsage(); Upgrades(); Updates(); Privacy(args[0]);
         Console.WriteLine(failed == 0 ? "all passed" : failed + " failed"); return failed;
     }
@@ -28,6 +28,9 @@ static class Tests
         AppUse a = d.App("a.exe", "名\t称\n<b>", ""); a.Hours[9] = 100; a.Opens = 2; a.Longest = 60; d.App("b.exe", "B", "").Hours[9] = 20;
         s.Save(d); s.Save(d); Day r = s.Load("2026-03-01");
         Check("round trip", r.Hours[9][Day.Active] == 123.45 && r.Hours[9][Day.Clicks] == 7 && r.First == "09:05" && r.Late == "02:30" && r.Unlocks == 3 && r.Apps["a.exe"].Opens == 2);
+        var n3 = new Day("2026-03-05"); n3.Pair("b.exe", "a.exe"); n3.Pair("a.exe", "b.exe"); n3.Pair("a.exe", "c.exe"); n3.Hourly("other")[9] = 30; n3.Hourly("windows.max")[9] = 5; n3.Hourly("windows.max")[10] = 8; n3.LoadOf("a.exe")[0] = 50; n3.LoadOf("b.exe")[1] = 40; n3.LoadOf("tiny.exe")[0] = 1; n3.FirstApp = "a.exe"; n3.LastApp = "b.exe";
+        var b3 = Day.Parse(n3.Date, (n3.Serialize() + "Z\tfuture\t1\n").Split('\n')); Check("new records round trip", b3.Pairs["a.exe\tb.exe"] == 2 && b3.Sum("other") == 30 && b3.Sum("windows.max") == 8 && b3.Load["a.exe"][0] == 50 && b3.Load["b.exe"][1] == 40 && !b3.Load.ContainsKey("tiny.exe") && b3.FirstApp == "a.exe" && b3.LastApp == "b.exe"); Check("rows from later versions are kept", b3.Serialize().Contains("Z\tfuture\t1"));
+        Check("hiding also cleans the new records", b3.Hide(new HashSet<string> { "a.exe" }) && !b3.Serialize().Contains("a.exe") && b3.Load.ContainsKey("b.exe") && b3.LastApp == "b.exe"); Check("version 2 files still load", Day.Parse("2026-01-01", new[] { "# WinRecap v2\t2026-01-01", "H\t9\t" + string.Join("\t", Enumerable.Repeat("1", 20)) }).Hours[9][Day.Active] == 1);
         Check("control characters cannot break the format", r.Apps.Count == 2 && r.Apps["a.exe"].Name == "名 称 <b>");
         for (int i = 0; i < 20 && Directory.GetFiles(s.DataDir).Length > 1; i++) System.Threading.Thread.Sleep(100); Check("no temp file left", Directory.GetFiles(s.DataDir).Length == 1);
         string held = Path.Combine(s.DataDir, "2026-03-01.tsv"); var hold = File.Open(held, FileMode.Open, FileAccess.Read, FileShare.None); var free = new System.Threading.Timer(delegate { hold.Dispose(); }, null, 120, -1); bool saved = true; try { s.Save(d); } catch (IOException) { saved = false; } free.Dispose(); hold.Dispose(); Check("a briefly held file is retried", saved);
@@ -47,6 +50,9 @@ static class Tests
         Check("trailing slash in the data path is harmless", new Store(root + "\\").Root == root && Program.Id(new Store(root + "\\").Root) == Program.Id(root));
         File.AppendAllText(Path.Combine(s.ReportDir, "index.tsv"), "x\" --evil\t周报\tt\tr.html\t2027\th\t0\n"); Check("tampered report entries are ignored", ReportIndex.Load(s).Count == 1);
         string rep = Path.Combine(s.ReportDir, "r.html"); Report.Refresh(rep); Check("unknown files are not rewritten", File.ReadAllText(rep) == "not a report");
+        foreach (string key in new[] { "2026-W02", "2026-W03", "2026-W04", "2026-01", "2026-02" }) { string one = Path.Combine(s.ReportDir, key + ".html"); File.WriteAllText(one, "x"); ReportIndex.Add(s, new ReportEntry { Key = key, KindName = "", Title = "", File = one, Created = "2026-05-01 09:00", Headline = "" }); }
+        foreach (string key in new[] { "2025", "2025-Q1" }) { string one = Path.Combine(s.ReportDir, key + ".html"); File.WriteAllText(one, "x"); ReportIndex.Add(s, new ReportEntry { Key = key, KindName = "", Title = "", File = one, Created = "2026-05-01 09:00", Headline = "" }); }
+        Func<int, string, string> extra = (keep, spare) => string.Join(",", ReportIndex.Extra(s, keep, new DateTime(2026, 4, 20), spare).Select(e => e.Key).OrderBy(x => x)); Check("all reports are kept by default", a1.KeepMonths == 0 && extra(0, null) == ""); Check("only old weekly and monthly reports are cleared, never the new one", extra(3, null) == "2026-W01,2026-W02,2026-W03" && extra(3, "2026-W01") == "2026-W02,2026-W03" && extra(2, null) == "2026-01,2026-W01,2026-W02,2026-W03,2026-W04" && extra(12, null) == ""); foreach (var e in ReportIndex.Load(s).Where(e => e.Key != "2026-W01").ToList()) File.Delete(e.File);
         ReportIndex.Remove(s, ReportIndex.Load(s)[0]); Check("a report can be deleted", !File.Exists(rep) && ReportIndex.Load(s).Count == 0);
         s.DeleteData(); Check("delete removes all records", Directory.GetFiles(s.DataDir).Length == 0);
     }
@@ -65,6 +71,96 @@ static class Tests
                 using (new Collector(s, quit)) run(4.5); first = total(); Check("the collector really records", File.Exists(file) && first >= 2 && first <= 6);
                 using (var c = new Collector(s, quit)) { using (File.Open(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { run(1.5); c.SaveNow(); } run(1.5); } Check("a locked file neither crashes nor loses the day", total() > first + 1);
             }
+        }
+        finally { Clean(root); }
+    }
+
+    // 来回切换：直接推进采集器的内部时钟，不必真等
+    static void Habits()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "winrecap-habit-" + Guid.NewGuid().ToString("N")); var s = new Store(root); s.Create(); var all = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance; var t = typeof(Collector);
+        try
+        {
+            using (var quit = Installer.QuitSignal(s)) using (var c = new Collector(s, quit))
+            {
+                Action<string, object> put = (n, v) => t.GetField(n, all).SetValue(c, v); var day = new Day("2026-03-02"); put("day", day); var at = new DateTime(2026, 3, 2, 10, 0, 0);
+                Action<string, double> use = (k, secs) => { put("key", k); put("runKey", k); put("run", secs); t.GetMethod("Flow", all).Invoke(c, new object[] { at }); };
+                use("a.exe", 9); use("shellhost.exe", 1); use("b.exe", 1); use("a.exe", 1); use(Day.HiddenKey, 9); use("c.exe", 9);
+                Check("back and forth ignores system windows and hidden programs", day.Pairs.Count == 2 && day.Pairs["a.exe\tb.exe"] == 2 && day.Pairs["a.exe\tc.exe"] == 1); Check("first and last programs need a real stay", day.FirstApp == "a.exe" && day.LastApp == "c.exe");
+                put("day", new Day(DateTime.Now.ToString("yyyy-MM-dd")));
+            }
+        }
+        finally { Clean(root); }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int GetRegisteredRawInputDevices([System.Runtime.InteropServices.Out] Native.RAWINPUTDEVICE[] d, ref int n, int size);
+    static bool KeyboardOn() { int n = 16; var d = new Native.RAWINPUTDEVICE[n]; int got = GetRegisteredRawInputDevices(d, ref n, System.Runtime.InteropServices.Marshal.SizeOf(typeof(Native.RAWINPUTDEVICE))); return got > 0 && d.Take(got).Any(x => x.UsagePage == 1 && x.Usage == 6); }
+    static void Enhanced()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "winrecap-plus-" + Guid.NewGuid().ToString("N")); var s = new Store(root); s.Create(); var set = new Settings(s.SettingsFile);
+        try
+        {
+            Check("enhanced items are off until the mode is on", !set.Scope("keys") && !set.Scope("rage") && !set.Scope("trail")); var p = new Plus("2026-03-02"); var w = new PlusWatch(IntPtr.Zero) { Trail = true, Rage = true };
+            Action<int> tap = k => { w.OnKey(k, false, p); w.OnKey(k, false, p); w.OnKey(k, true, p); }; tap(65); tap(65); tap(66); w.OnKey(17, false, p); tap(90); w.OnKey(17, true, p); tap(90); tap(8); tap(250);
+            Check("keys are counted once per press", p.Keys["A"] == 2 && p.Keys["B"] == 1 && p.Keys["Z"] == 2 && p.Keys["Ctrl+Z"] == 1 && p.Keys["Ctrl"] == 1 && p.Keys["Backspace"] == 1 && p.Keys["Other"] == 1);
+            var at = new System.Drawing.Point(300, 300); var t0 = DateTime.UtcNow; for (int i = 0; i < 9; i++) w.OnClick(at, t0.AddMilliseconds(i * 150), "a.exe", false, p); for (int i = 0; i < 9; i++) w.OnClick(at, t0.AddSeconds(10 + i), "a.exe", false, p); for (int i = 0; i < 9; i++) w.OnClick(at, t0.AddSeconds(30).AddMilliseconds(i * 100), "game.exe", true, p); for (int i = 0; i < 9; i++) w.OnClick(new System.Drawing.Point(300 + i * 90, 300), t0.AddSeconds(50).AddMilliseconds(i * 100), "b.exe", false, p);
+            Check("rage clicks need speed, one spot and no game", p.Rage.Count == 1 && p.Rage["a.exe"] == 1); w.OnMove(new System.Drawing.Point(10, 10), p); w.OnMove(new System.Drawing.Point(600, 10), p); Check("mouse trails are continuous", p.Trail.Count(v => v > 0) >= 590 * Plus.W / System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point(10, 10)).Bounds.Width && p.Clicks.Sum() == 36);
+            s.SavePlus(p); var b = s.LoadPlus("2026-03-02"); Check("enhanced data round trips", b.Keys["Ctrl+Z"] == 1 && b.Rage["a.exe"] == 1 && b.Trail.SequenceEqual(p.Trail) && b.Clicks.SequenceEqual(p.Clicks)); string text = File.ReadAllText(Directory.GetFiles(Path.Combine(s.DataDir, "plus"))[0]); Check("no order of keys is kept", text.Split('\n').Count(l => l.StartsWith("K\tA\t")) == 1 && !text.Contains("AAB"));
+            set.Set("onboarded", "2026-03-01"); s.Backup(); s.PurgeHidden(new HashSet<string> { "a.exe" }); var copy = new Store(s.Backups()[0]); Check("hiding cleans enhanced data and its backups", s.LoadPlus("2026-03-02").Rage.Count == 0 && copy.LoadPlus("2026-03-02").Rage.Count == 0 && copy.LoadPlus("2026-03-02").Keys.Count > 0);
+            s.DeletePlus(); Check("turning it off can remove everything", !s.HasPlus && s.Backups().Count == 1);
+            using (var quit = Installer.QuitSignal(s)) using (var c = new Collector(s, quit)) { var apply = typeof(Collector).GetMethod("Apply", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance); var inner = (Settings)typeof(Collector).GetField("set", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(c); bool before = KeyboardOn(); inner.Set("plus", "1"); apply.Invoke(c, null); bool during = KeyboardOn(); inner.Set("plus", "0"); apply.Invoke(c, null); Check("the keyboard is only listened to while the mode is on", !before && during && !KeyboardOn()); }
+        }
+        finally { Clean(root); }
+    }
+    static void DiskSpace()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "winrecap-disk-" + Guid.NewGuid().ToString("N")); var s = new Store(root); s.Create(); string big = Path.Combine(root, "x", "y"); Directory.CreateDirectory(big);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(big, "a.bin"), new byte[70000]); File.WriteAllBytes(Path.Combine(root, "x", "b.bin"), new byte[1234]); Check("folder sizes are exact", DiskLog.Size(Path.Combine(root, "x")) == 71234);
+            Func<string, double, DiskDay> day = (d, free) => { var v = new DiskDay { Date = d }; v.Volumes["C:"] = new[] { 1000.0, free }; v.Folders["desktop"] = 5; return v; }; DiskLog.Save(s, new[] { day("2026-03-01", 400), day("2026-03-02", 300) }); var r = DiskLog.Range(s, new DateTime(2026, 3, 2), new DateTime(2026, 4, 1)); Check("disk history round trips", r.Count == 1 && r[0].Volumes["C:"][1] == 300 && r[0].Folders["desktop"] == 5);
+            var o = new Store(Path.Combine(root, "other")); o.Create(); DiskLog.Save(o, new[] { day("2026-02-01", 900), day("2026-03-01", 1) }); DiskLog.Restore(o, s); var all = DiskLog.Load(s); Check("restore only fills missing disk days", all.Count == 3 && all["2026-03-01"].Volumes["C:"][1] == 400);
+            var f = new Day("2026-03-01"); f.StuckOf("a.exe")[1] = 12; f.StuckOf("a.exe")[2] = 1; f = Day.Parse(f.Date, f.Serialize().Split('\n')); Check("freezes round trip and can be hidden", f.Stuck["a.exe"][1] == 12 && f.Hide(new HashSet<string> { "a.exe" }) && f.Stuck.Count == 0);
+        }
+        finally { Clean(root); }
+    }
+
+    static void Keeping()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "winrecap-keep-" + Guid.NewGuid().ToString("N")); var s = new Store(root); s.Create();
+        try
+        {
+            Func<int, int, SystemHistory> seen = (boots, crashes) => { var h = new SystemHistory { PowerFrom = "2026-03-01", CrashFrom = "2026-03-02" }; var x = new SysDay(); x.Counts[SysDay.Boots] = boots; x.Counts[SysDay.Crashes] = crashes; if (crashes > 0) x.Failed["Bad.exe"] = crashes; x.Awake = new double[24]; x.Awake[9] = boots * 10; h.Daily["2026-03-02"] = x; return h; };
+            var l = new SysLog(); l.Take(seen(3, 2)); l.See(new[] { new Software { Name = "A\tB", Version = "1", Installed = "2026-03-02" }, new Software { Name = "Gone", Installed = "2026-03-02" } }, "2026-03-02"); l.Save(s); l = SysLog.Load(s); l.Take(seen(1, 0)); l.See(new[] { new Software { Name = "A B", Version = "2" } }, "2026-03-09"); l.Save(s); l = SysLog.Load(s);
+            Check("system records survive a shrinking event log", l.Days["2026-03-02"].Counts[SysDay.Boots] == 3 && l.Days["2026-03-02"].Failed["Bad.exe"] == 2 && l.Days["2026-03-02"].Awake[9] == 30 && l.PowerFrom == "2026-03-01"); Check("removed software keeps its last day", l.Soft.Count == 2 && l.Soft["A B"].Last == "2026-03-09" && l.Soft["A B"].Changes == 1 && l.Soft["A B"].Installed == "2026-03-02" && l.Soft["Gone"].Last == "2026-03-02");
+            var live = new SystemHistory(); live.Present.Add("A B"); live.Installs["2026-03-02"] = 1; live.InstallCount = 1; l.Fill(live, new DateTime(2026, 3, 1), new DateTime(2026, 4, 1)); Check("reports use the kept records", live.Boots == 3 && live.Crashes == 2 && live.CrashBy["Bad.exe"] == 2 && live.InstallCount == 2 && live.Awake["2026-03-02"][9] == 30); var other = new SystemHistory(); l.Fill(other, new DateTime(2026, 4, 1), new DateTime(2026, 5, 1)); Check("kept records stay in their period", other.Boots == 0 && other.InstallCount == 0);
+            s.PurgeHidden(new HashSet<string> { "bad.exe" }); Check("hiding cleans the kept errors", !File.ReadAllText(Path.Combine(s.DataDir, "system.tsv")).Contains("Bad.exe") && SysLog.Load(s).Days["2026-03-02"].Failed["已隐藏"] == 2);
+            var o = new Store(Path.Combine(root, "other")); o.Create(); SysLog.Restore(s, o); Check("restore brings system records back", SysLog.Load(o).Days["2026-03-02"].Counts[SysDay.Boots] == 3 && SysLog.Load(o).Soft.Count == 2);
+            var st = new StayWatch(); var d = new Day("2026-03-02"); for (int i = 0; i < 5; i++) st.Look(d, "a.exe", 9, 1); st.Look(d, "shellhost.exe", 9, 1); for (int i = 0; i < 6; i++) st.Look(d, "a.exe", 9, 1); for (int i = 0; i < 40; i++) st.Look(d, "b.exe", 9, 1); st.End(d, 9); st.End(d, 9); Check("stays are sorted by length", d.Sum("stay.1") == 1 && d.Sum("stay.2") == 1 && Enumerable.Range(0, 7).Sum(i => d.Sum("stay." + i)) == 2);
+            d.HandsOf("a.exe")[0] = 5; d.UsageOf("a.exe")[0] = 900; var r = Day.Parse(d.Date, d.Serialize().Split('\n')); Check("per-program records round trip and can be hidden", r.Hands["a.exe"][0] == 5 && r.Usage["a.exe"][0] == 900 && r.Serialize() == d.Serialize() && r.Hide(new HashSet<string> { "a.exe" }) && r.Hands.Count + r.Usage.Count == 0);
+            var p = new Plus("2026-03-02"); var w = new PlusWatch(IntPtr.Zero); var t0 = new DateTime(2026, 3, 2, 10, 59, 30); Action<double, string, bool> tap = (sec, app, game) => { w.OnKey(65, false, p, app, game, t0.AddSeconds(sec)); w.OnKey(65, true, p); }; for (int i = 0; i < 20; i++) tap(i * 2, "a.exe", false); for (int i = 0; i < 90; i++) tap(200 + i * .2, "g.exe", true); tap(400, null, false); p = Plus.Parse(p.Date, p.Serialize().Split('\n'));
+            Check("typing is counted per hour, program and best minute", p.ByHour[10] == 15 && p.ByHour[11] == 96 && p.Typed["a.exe"] == 20 && p.Typed.Count == 2 && p.Peak == 20 && p.Hide(new HashSet<string> { "a.exe" }) && !p.Serialize().Contains("a.exe"));
+            Check("files are sorted by type", DiskLog.Kind("x.JPG") == "image" && DiskLog.Kind("a.tar.gz") == "archive" && DiskLog.Kind("noext") == "other" && DiskLog.Kind("app.ts") == "code"); string dir = Path.Combine(root, "desk"); Directory.CreateDirectory(Path.Combine(dir, "sub")); File.WriteAllText(Path.Combine(dir, "a"), ""); File.WriteAllText(Path.Combine(dir, "h"), ""); File.SetAttributes(Path.Combine(dir, "h"), FileAttributes.Hidden); Check("desktop items are counted without hidden ones", DiskLog.Count(dir) == 2);
+            var k = new DiskDay { Date = "2026-03-02" }; k.Items["desktop"] = 7; k.Kinds["image"] = new[] { 50.0, 2 }; DiskLog.Save(s, new[] { k }); var k2 = DiskLog.Load(s)["2026-03-02"]; Check("item counts and types round trip", k2.Items["desktop"] == 7 && k2.Kinds["image"][1] == 2); foreach (string m in new[] { "2026-03-02", "2026-04-02" }) { var rock = new Strata { Date = m }; rock.Add("desktop", 2020, 10); rock.Save(s); } Check("strata are kept every month", Directory.GetFiles(s.DataDir, "strata*.tsv").Length == 3);
+        }
+        finally { Clean(root); }
+    }
+
+    static void Desk()
+    {
+        var none = new HashSet<string>(); var d = new Day("2026-03-01"); var w = new WindowWatch(); var open = new List<IntPtr>(); var t = new DateTime(2026, 3, 1, 1, 0, 0); Func<IntPtr, string> app = h => h == (IntPtr)9 ? "shellhost.exe" : h == (IntPtr)8 ? "secret.exe" : "a.exe"; Action<double, int[]> at = (s, l) => { open = l.Select(i => (IntPtr)i).ToList(); w.Look(d, new HashSet<string> { "secret.exe" }, t.AddSeconds(s), open, open.Contains, app); };
+        at(0, new[] { 1 }); at(5, new[] { 1, 2, 9, 8 }); at(9, new[] { 1, 3 }); at(400, new[] { 3 }); at(100000, new int[0]);
+        Check("windows are sorted by how long they lived", d.Life.Count == 1 && d.Life["a.exe"][0] == 1 && d.Life["a.exe"][6] == 1 && d.Life["a.exe"].Take(7).Sum() == 2 && d.Life["a.exe"][7] == 99991);
+        var l0 = d.LandOf("a.exe", true); WindowWatch.Stand(l0, new[] { -8, -8, 1928, 1040 }, 1920, 1080, 5); WindowWatch.Stand(l0, new[] { 0, 0, 960, 540 }, 1920, 1080, 40); WindowWatch.Stand(l0, new[] { 3, 2, 962, 541 }, 1920, 1080, 40); WindowWatch.Stand(l0, new[] { 3000, 0, 3500, 500 }, 1920, 1080, 40); Check("window spots are coarse and full screen is kept apart", l0.Full == 5 && l0.Spots.Count == 1 && l0.Spots["0,0,24,14"] == 80);
+        var c = d.CoreOf(3); c.Class = 1; c.Threads = 2; c.Busy = 12.5; c.Total = 100; var b = new BinWatch(); b.Count(d, 9, 5, 20); b.Count(d, 9, 8, 30); b.Count(d, 10, 0, 0); b.Count(d, 11, 0, 0); Check("emptying the bin counts once", d.Sum("bin.empty") == 1 && d.Sum("bin.out") == 30 && d.Sum("bin.items.max") == 8);
+        var r = Day.Parse(d.Date, d.Serialize().Split('\n')); Check("desk records round trip", r.Unknown.Count == 0 && r.Life["a.exe"].SequenceEqual(d.Life["a.exe"]) && r.Lands["a.exe\t1"].Spots["0,0,24,14"] == 80 && r.Cores[3].Busy == 12.5 && r.Cores[3].Class == 1 && r.Serialize() == d.Serialize()); Check("hiding cleans windows too", r.Hide(new HashSet<string> { "a.exe" }) && r.Life.Count == 0 && r.Lands.Count == 0 && !r.Serialize().Contains("a.exe"));
+        var m = new CoreMeter(); var live = new Day("2026-03-02"); m.Look(live, true); System.Threading.Thread.Sleep(300); m.Look(live, true); Check("every core is measured", live.Cores.Values.Sum(x => x.Threads) == Environment.ProcessorCount && live.Cores.Values.All(x => x.Busy >= 0 && x.Busy <= x.Total + .05 && x.Total > .1));
+        string root = Path.Combine(Path.GetTempPath(), "winrecap-desk-" + Guid.NewGuid().ToString("N")); var s0 = new Store(root); s0.Create();
+        try
+        {
+            string old = Path.Combine(root, "old.txt"), fresh = Path.Combine(root, "new.txt"); File.WriteAllBytes(old, new byte[100]); File.WriteAllBytes(fresh, new byte[50]); File.SetLastWriteTimeUtc(old, new DateTime(2009, 6, 1)); var got = new List<string>(); DiskLog.Size(root, (n, y, f9) => got.Add(y + ":" + n)); Check("files are layered by year", got.Contains("2009:100") && got.Contains(DateTime.UtcNow.Year + ":50"));
+            var k = new Strata { Date = "2026-03-01" }; k.Add("desktop", 2009, 100); k.Add("desktop", 2009, 20); k.Save(s0); Check("strata round trip without file names", Strata.Load(s0).Rows["desktop\t2009"].SequenceEqual(new[] { 120.0, 2 }) && s0.LoadRange(DateTime.MinValue, DateTime.MaxValue).Count == 0);
+            string png = Convert.ToBase64String(new byte[] { 0x89, 80, 78, 71, 13, 10, 26, 10, 0 }), page = Path.Combine(root, "r.html"); bool set; string f = Report.SaveWall(page, "wall:save:city:2026-W01:" + png, out set); Check("wallpapers are saved next to the report", f != null && File.Exists(f) && !set); Check("odd wallpaper messages are refused", new[] { "wall:set:..\\x:2026:" + png, "wall:run:city:2026:" + png, "wall:set:city:../..:" + png, "wall:set:city:2026:!!" }.All(x => Report.SaveWall(page, x, out set) == null)); s0.DeleteData(); Check("delete removes strata", Strata.Load(s0) == null);
         }
         finally { Clean(root); }
     }
@@ -118,6 +214,8 @@ static class Tests
         Check("battery history", b.Count == 1 && b[0].ActiveMin == 150 && b[0].OnBatteryMin == 30);
         var c = SystemHistory.ParseBattery("<R><HistoryEntry LocalStartDate='2026-05-25T08:00:00' LocalEndDate='2026-05-25T10:00:00' ActiveAcTime='PT5H'/></R>", new DateTime(2026, 1, 1), new DateTime(2027, 1, 1));
         Check("active time never exceeds the period", c[0].ActiveMin == 120);
+        Func<string, string, string> usage = (at, level) => "<UsageEntry LocalTimestamp='2026-05-" + at + ":00:00' Ac='1' ChargeCapacity='" + level + "' FullChargeCapacity='1000'/>"; Check("a charge limit is recognised", SystemHistory.ParseCap("<R>" + usage("01T08", "792") + usage("01T20", "795") + usage("02T08", "795") + "</R>") == 80 && SystemHistory.ParseCap("<R>" + usage("01T08", "792") + usage("01T20", "1000") + usage("02T08", "1000") + "</R>") == 0 && SystemHistory.ParseCap("<R>" + usage("01T08", "500") + usage("01T10", "500") + "</R>") == 0);
+        var weeks = Ui.Periods(PeriodKind.week, 2026); Check("the report map covers a whole year", weeks.Count == 53 && weeks[0].Key == "2026-W01" && Ui.Periods(PeriodKind.week, 2027).Count == 52 && Ui.Periods(PeriodKind.week, 2027)[0].Key == "2027-W01" && Ui.Periods(PeriodKind.month, 2026).Count == 12 && Ui.Periods(PeriodKind.quarter, 2026).Count == 4 && Ui.Periods(PeriodKind.year, 2026).Count == 1);
         Func<Type, string, int> slot = (t, n) => Array.IndexOf(t.GetMethods().OrderBy(m => m.MetadataToken).Select(m => m.Name).ToArray(), n) + 1;
         Check("webview interface order matches the SDK", slot(typeof(WebHost.IController), "SetVisible") == 2 && slot(typeof(WebHost.IController), "SetBounds") == 4 && slot(typeof(WebHost.IController), "Close") == 22 && slot(typeof(WebHost.IController), "GetWebView") == 23 && slot(typeof(WebHost.IWebView), "Navigate") == 3 && slot(typeof(WebHost.IWebView), "AddMessage") == 32 && slot(typeof(WebHost.ISettings), "SetHostObjects") == 14 && slot(typeof(WebHost.ISettings8), "SetReputationCheck") == 34);
         Check("rot13", SystemHistory.Rot13("Pbqr.rkr") == "Code.exe");
@@ -235,9 +333,10 @@ static class Tests
     // 隐私承诺由测试把关：源码里出现这些能力就算失败
     static void Privacy(string src)
     {
-        string net = File.ReadAllText(Path.Combine(src, "Updater.cs")), code = string.Join("\n", Directory.GetFiles(src, "*.cs").Where(f => Path.GetFileName(f) != "Updater.cs").Select(File.ReadAllText)); // 只有 Updater.cs 可以联网
+        string net = File.ReadAllText(Path.Combine(src, "Updater.cs")), code = string.Join("\n", Directory.GetFiles(src, "*.cs").Where(f => Path.GetFileName(f) != "Updater.cs").Select(File.ReadAllText)), plain = string.Join("\n", Directory.GetFiles(src, "*.cs").Where(f => Path.GetFileName(f) != "Plus.cs").Select(File.ReadAllText)); // 只有 Updater.cs 可以联网，只有 Plus.cs 可以监听键盘
+        Check("only the enhanced mode can listen to the keyboard", !plain.Contains("Usage = 6") && !plain.Contains("Usage = 0x06") && !plain.Contains("Usage = 0x6"));
         Check("system libraries load from System32 only", code.Contains("DefaultDllImportSearchPaths(DllImportSearchPath.System32)")); Check("no program is started by bare name", !System.Text.RegularExpressions.Regex.IsMatch(code, "Process\\.Start\\(\"[a-z]+\\.exe"));
-        foreach (string api in new[] { "GetWindowText", "MainWindowTitle", "SetWindowsHookEx", "GetAsyncKeyState", "GetKeyState", "GetKeyboardState", "GetClipboardData", "Clipboard.Get", "CopyFromScreen", "BitBlt", "PrintWindow", "WebClient", "HttpClient", "WebRequest", "TcpClient", "UdpClient", "System.Net.Sockets", "HttpListener", "Usage = 6", "IAudioCaptureClient", "MediaCapture", "waveIn" })
+        foreach (string api in new[] { "GetWindowText", "MainWindowTitle", "SetWindowsHookEx", "GetAsyncKeyState", "GetKeyState", "GetKeyboardState", "GetClipboardData", "Clipboard.Get", "CopyFromScreen", "BitBlt", "PrintWindow", "WebClient", "HttpClient", "WebRequest", "TcpClient", "UdpClient", "System.Net.Sockets", "HttpListener", "IAudioCaptureClient", "MediaCapture", "waveIn" })
             Check("source never uses " + api, !code.Contains(api));
         foreach (string api in new[] { "GetRequestStream", ".Method", "Upload", "POST", "LoadRange", "Hidden()", "ReadAllLines" }) Check("the updater never uses " + api, !net.Contains(api));
     }

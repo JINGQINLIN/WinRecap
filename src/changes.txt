@@ -1,3 +1,33 @@
+## 0.7.0
+程序城市：用得越久楼越高，拖动钟点看灯亮|Program city: taller buildings for more use, and lights that follow the hour
+硬盘地层：装上当天就能挖到很多年前的文件|Disk strata: dig down to files from years ago, from day one
+窗口的一生、屏幕领地、废纸篓|The life of windows, screen territory and the Recycle Bin
+最忙和最闲的处理器核心|The busiest and the sleepiest CPU core
+鼠标画可以播放生长过程|Watch your mouse painting grow
+把喜欢的画面做成壁纸，可以加上标识|Turn your favourites into wallpapers, with the logo if you like
+性能页的配置重新设计|Redesigned system specifications on the Performance page
+概览页重新设计，今天用过的程序都在一块屏幕上|Redesigned Overview: today's programs share one screen
+AI 页重新设计，可以看最近 7 天到一年|Redesigned AI page, from the last 7 days to a year
+可以自动清理旧的周报和月报|Old weekly and monthly reports can be cleared automatically
+报告页重做：一年一张图，年、季、月、周各就各位|A new Reports page: one map per year, with every year, quarter, month and week in its place
+电池：拔掉电源的日子、放出的电、电量潮汐|Battery: time off the cord, energy used and the daily tide
+开了充电上限时，不再误判成电池老化|A charge limit is no longer mistaken for battery wear
+每天留存系统日志，年底的报告不再缺前几个月|System log entries are now kept every day, so yearly reports no longer miss the first months
+为年底的新报告多积累一批数据，可在设置里关闭|More data is collected for future reports. Turn it off in Settings
+修复回顾动画结束时跳一下，以及重复点击侧边栏时页面刷新|Fixed a jump at the end of recap animations, and pages reloading when you click the sidebar again
+
+## 0.6.0
+磁盘空间的一年：盘片图、潮汐图，看看谁占了地方|A year of disk space: platters, tides and what takes up room
+等待与卡顿：陪电脑转了多久圈，谁最爱卡死|Waiting and freezes: time with the busy cursor, and which program freezes the most
+增强报告，默认关闭：键盘热力图、鼠标画的一年、暴躁点击|Enhanced reports, off by default: keyboard heatmap, a year drawn by your mouse, rage clicks
+新角度：两面的你、每月主角、新欢旧爱、最佳拍档|New angles: two sides of you, monthly stars, new favourites and old ones, best partners
+新增五项记录：程序往来、声音来源、程序占用、等待与卡顿、磁盘空间，可在设置里关闭|Five new things recorded: moves between programs, where sound comes from, program CPU use, waiting and freezes, disk space. Turn them off in Settings
+
+## 0.5.1
+回顾翻页更顺滑|Smoother page changes in the recap
+动画更自然，刻度盘会跟着鼠标起伏|More natural motion, and the dial responds to your mouse
+提示统一成软件自己的样式|Messages now match the rest of the app
+
 ## 0.5.0
 年度回顾：全屏播放这一年，喜欢的卡片可以存成图片|Yearly recap: play your year full screen and save the cards you like
 使用人格和成就|PC persona and badges

@@ -28,7 +28,8 @@ namespace WinRecap
             var web = new WebHost(Path.Combine(store.Root, "webview"), file, dark, Look, Accent.Of(set).Key, play); var host = new Border { Child = web, Margin = new Thickness(4) }; w.Content = host; web.Failed += delegate { Process.Start(file); w.Close(); }; // 没有运行时就退回默认浏览器
             web.Message += m =>
             {
-                if (m.StartsWith("card:")) { try { Report.SaveCard(file, m); } catch (IOException e) { MessageBox.Show(w, e.Message, "WinRecap"); } catch (UnauthorizedAccessException e) { MessageBox.Show(w, e.Message, "WinRecap"); } return; }
+                if (m.StartsWith("card:")) { try { Report.SaveCard(file, m); } catch (IOException e) { Tell(w, e.Message); } catch (UnauthorizedAccessException e) { Tell(w, e.Message); } return; }
+                if (m.StartsWith("wall:")) { try { bool put; string f = Report.SaveWall(file, m, out put); if (f == null) return; if (!put) Process.Start(Native.Explorer, "/select,\"" + f + "\""); else if (!Native.Wallpaper(f)) Tell(w, L("没能设为桌面，图片已保存在 ", "Could not set the wallpaper. The picture is saved at ") + f); } catch (IOException e) { Tell(w, e.Message); } catch (UnauthorizedAccessException e) { Tell(w, e.Message); } return; }
                 if (m.StartsWith("cards:")) { string at = Report.CardDir(file, m.Substring(6)); if (System.Text.RegularExpressions.Regex.IsMatch(m, "^cards:[0-9]{4}$") && Directory.Exists(at)) Process.Start(Native.Explorer, "\"" + at + "\""); return; }
                 switch (m)
                 {

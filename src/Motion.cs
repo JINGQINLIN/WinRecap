@@ -10,22 +10,30 @@ namespace WinRecap
     // 弹簧：冲过头一点再回来。没有参数，因为动画冻结时会按类型重建缓动函数
     class Spring : EasingFunctionBase
     {
-        public static double Curve(double t) { return t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.Exp(-7 * t) * Math.Cos(9 * t); }
+        public static double Rest(double t) { double r = 1 - t * t * t * t; return r * r; } // 让余下的摆动在终点前正好归零，否则最后一帧会跳一下
+        public static double Curve(double t) { return t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.Exp(-7 * t) * Math.Cos(9 * t) * Rest(t); }
         public Spring() { EasingMode = EasingMode.EaseIn; }
         protected override double EaseInCore(double t) { return Curve(t); }
         protected override Freezable CreateInstanceCore() { return new Spring(); }
     }
+    // 更松和更紧的两种，混着用，动作就不会整齐划一
+    class LooseSpring : EasingFunctionBase { public LooseSpring() { EasingMode = EasingMode.EaseIn; } protected override double EaseInCore(double t) { return t >= 1 ? 1 : 1 - Math.Exp(-5.8 * t) * Math.Cos(10.5 * t) * Spring.Rest(t); } protected override Freezable CreateInstanceCore() { return new LooseSpring(); } }
+    class TightSpring : EasingFunctionBase { public TightSpring() { EasingMode = EasingMode.EaseIn; } protected override double EaseInCore(double t) { return t >= 1 ? 1 : 1 - Math.Exp(-8.5 * t) * Math.Cos(7 * t) * Spring.Rest(t); } protected override Freezable CreateInstanceCore() { return new TightSpring(); } }
     // 几乎不回弹，用于大块内容
     class Glide : EasingFunctionBase
     {
         public Glide() { EasingMode = EasingMode.EaseIn; }
-        protected override double EaseInCore(double t) { return t >= 1 ? 1 : 1 - Math.Exp(-8 * t) * Math.Cos(5 * t); }
+        protected override double EaseInCore(double t) { return t >= 1 ? 1 : 1 - Math.Exp(-8 * t) * Math.Cos(5 * t) * Spring.Rest(t); }
         protected override Freezable CreateInstanceCore() { return new Glide(); }
     }
 
     // 全部动画都从这里走。系统关闭了动画效果时直接到位
     static class Motion
     {
+        static readonly Random dice = new Random();
+        // 在 1 附近随机，spread 是最大偏差
+        public static double Vary(double spread) { return 1 + (dice.NextDouble() * 2 - 1) * spread; }
+        static IEasingFunction AnySpring() { int n = dice.Next(4); return n == 0 ? (IEasingFunction)new LooseSpring() : n == 1 ? new TightSpring() : (IEasingFunction)new Spring(); }
         public static bool On { get { return SystemParameters.ClientAreaAnimation; } }
         public static DoubleAnimation To(double to, int ms, IEasingFunction ease = null) { return new DoubleAnimation(to, TimeSpan.FromMilliseconds(ms)) { EasingFunction = ease ?? new Spring() }; }
         // 等 delay 毫秒再从 from 出发；等待期间停在起点，不会先闪一下终点
@@ -36,7 +44,7 @@ namespace WinRecap
 
         public static void Rise(FrameworkElement e, int delay, double from = 22)
         {
-            if (!On) return; var m = new TranslateTransform(); e.RenderTransform = m; m.BeginAnimation(TranslateTransform.YProperty, Late(from, 0, delay, 620, new Spring())); e.BeginAnimation(UIElement.OpacityProperty, Late(0, 1, delay, 200, null));
+            if (!On) return; var m = new TranslateTransform(); e.RenderTransform = m; int late = (int)(delay * Vary(.35)); m.BeginAnimation(TranslateTransform.YProperty, Late(from * Vary(.4), 0, late, (int)(660 * Vary(.22)), AnySpring())); m.BeginAnimation(TranslateTransform.XProperty, Late(dice.Next(-7, 8), 0, late, (int)(780 * Vary(.2)), new TightSpring())); e.BeginAnimation(UIElement.OpacityProperty, Late(0, 1, late, (int)(220 * Vary(.3)), null));
         }
         // 一页里的内容依次浮上来，屏幕外的不必等
         public static void Stagger(object page)
@@ -45,7 +53,7 @@ namespace WinRecap
         }
         public static void Grow(FrameworkElement bar, int delay)
         {
-            if (!On) return; var s = new ScaleTransform(); bar.RenderTransformOrigin = new Point(0, .5); bar.RenderTransform = s; s.BeginAnimation(ScaleTransform.ScaleXProperty, Late(0, 1, delay, 800, new Spring()));
+            if (!On) return; var s = new ScaleTransform(); bar.RenderTransformOrigin = new Point(0, .5); bar.RenderTransform = s; s.BeginAnimation(ScaleTransform.ScaleXProperty, Late(0, 1, (int)(delay * Vary(.3)), (int)(820 * Vary(.25)), AnySpring()));
         }
         public static void Pop(FrameworkElement e, double from)
         {

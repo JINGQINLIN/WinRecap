@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 namespace WinRecap
 {
-    class BatteryPeriod { public DateTime Start, End; public double Full, Design, ActiveMin, OnBatteryMin; }
+    class BatteryPeriod { public DateTime Start, End; public double Full, Design, ActiveMin, OnBatteryMin, Energy, Standby, StandbyMin, FullMin; public bool Changed; } // Energy、Standby：使用和待机放出的毫瓦时；FullMin：充满估计能用多久；Changed：换过电池
     class ProgramUse { public string Name, Cat; public int Runs; public double Minutes; }
 
     // Windows 自己已经留下的记录。只读，不需要管理员权限；任何一项读不到都会跳过。
@@ -29,7 +29,13 @@ namespace WinRecap
         public Dictionary<string, int> FileTypes = new Dictionary<string, int>();
         public int Downloads, Screenshots; public double DownloadGb;
         public List<ProgramUse> Programs = new List<ProgramUse>();
+        public int ChargeCap; // 充电上限，0 表示没有发现
         public List<string> Skipped = new List<string>();
+
+        public SortedDictionary<string, SysDay> Daily = new SortedDictionary<string, SysDay>(StringComparer.Ordinal); public HashSet<string> Present = new HashSet<string>(); // 按天的明细；现在还装着的软件
+        SysDay On(DateTime t) { string d = t.ToString("yyyy-MM-dd"); SysDay x; if (!Daily.TryGetValue(d, out x)) Daily[d] = x = new SysDay(); return x; }
+        // 只读开关机和程序错误，用于每天留存
+        public static SystemHistory Events(DateTime from, DateTime to, HashSet<string> hidden) { var s = new SystemHistory(); s.Try("电源事件", delegate { s.ReadPower(from, to); }); s.Try("崩溃记录", delegate { s.ReadCrashes(from, to, hidden); }); return s; }
 
         public static SystemHistory Read(DateTime from, DateTime to, bool history, bool files, HashSet<string> hidden, Dictionary<string, string> custom)
         {
@@ -71,7 +77,7 @@ namespace WinRecap
                 string exe = Path.Combine(Environment.SystemDirectory, "powercfg.exe");
                 using (var p = Process.Start(new ProcessStartInfo(exe, "/batteryreport /xml /output \"" + f + "\"") { UseShellExecute = false, CreateNoWindow = true }))
                     if (!p.WaitForExit(20000)) { p.Kill(); return; }
-                if (File.Exists(f)) Battery = ParseBattery(File.ReadAllText(f), from, to);
+                if (File.Exists(f)) { string xml = File.ReadAllText(f); Battery = ParseBattery(xml, from, to); if (to > DateTime.Now.AddDays(-3)) ChargeCap = ParseCap(xml); } // 充电上限只看得出最近几天的
             }
             finally { if (File.Exists(f)) File.Delete(f); } // 原始报告里有电脑名和序列号，用完即删
         }
@@ -87,9 +93,22 @@ namespace WinRecap
                 DateTime a, b;
                 if (!DateTime.TryParse(e.GetAttribute("LocalStartDate"), CultureInfo.InvariantCulture, DateTimeStyles.None, out a) || !DateTime.TryParse(e.GetAttribute("LocalEndDate"), CultureInfo.InvariantCulture, DateTimeStyles.None, out b)) continue;
                 if (a < from || a >= to || b <= a) continue;
-                r.Add(new BatteryPeriod { Start = a, End = b, Full = num("FullChargeCapacity"), Design = num("DesignCapacity"), ActiveMin = Math.Min((b - a).TotalMinutes, min("ActiveAcTime") + min("ActiveDcTime")), OnBatteryMin = min("ActiveDcTime") });
+                r.Add(new BatteryPeriod { Start = a, End = b, Full = num("FullChargeCapacity"), Design = num("DesignCapacity"), ActiveMin = Math.Min((b - a).TotalMinutes, min("ActiveAcTime") + min("ActiveDcTime")), OnBatteryMin = min("ActiveDcTime"), Energy = num("ActiveDcEnergy"), Standby = num("CsDcEnergy"), StandbyMin = min("CsDcTime"), FullMin = min("EstimatedFullChargeActiveTime"), Changed = e.GetAttribute("BatteryChanged") == "1" });
             }
             return r.OrderBy(x => x.Start).ToList();
+        }
+
+        // 插着电却总停在同一个没满的位置，就是开了充电上限。平时多在 60%、80% 附近
+        public static int Cap(IEnumerable<KeyValuePair<double, double>> seen)
+        {
+            var l = seen.Where(x => x.Key > .3 && x.Key <= 1.05 && x.Value > 0).ToList(); double all = l.Sum(x => x.Value); if (all < 6) return 0; double top = l.Max(x => x.Key); if (top > .95 || l.Where(x => x.Key >= top - .03).Sum(x => x.Value) < all * .7) return 0; return Snap(top * 100);
+        }
+        public static int Snap(double v) { int n = (int)Math.Round(v / 5) * 5; return Math.Abs(v - n) <= 2 ? n : (int)Math.Round(v); }
+        public static int ParseCap(string xml)
+        {
+            var doc = new XmlDocument { XmlResolver = null }; doc.LoadXml(xml); var l = new List<Tuple<DateTime, bool, double>>();
+            foreach (XmlElement e in doc.GetElementsByTagName("UsageEntry")) { DateTime t; double c, f; if (DateTime.TryParse(e.GetAttribute("LocalTimestamp"), CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && double.TryParse(e.GetAttribute("ChargeCapacity"), NumberStyles.Float, CultureInfo.InvariantCulture, out c) && double.TryParse(e.GetAttribute("FullChargeCapacity"), NumberStyles.Float, CultureInfo.InvariantCulture, out f) && f > 0) l.Add(Tuple.Create(t, e.GetAttribute("Ac") == "1", c / f)); }
+            return Cap(Enumerable.Range(0, Math.Max(0, l.Count - 1)).Where(i => l[i].Item2).Select(i => new KeyValuePair<double, double>(l[i].Item3, Math.Min(48, (l[i + 1].Item1 - l[i].Item1).TotalHours))));
         }
 
         static IEnumerable<EventRecord> Events(string log, string filter, DateTime start, DateTime stop)
@@ -109,14 +128,14 @@ namespace WinRecap
                 if (e.TimeCreated == null) continue;
                 DateTime t = e.TimeCreated.Value; int id = e.Id;
                 if (PowerFrom == "") PowerFrom = t.ToString("yyyy-MM-dd");
-                if (id == 41) { DirtyStops++; continue; }
-                if (id == 12) Boots++;
-                if (id == 42 || id == 506) Standbys++;
+                if (id == 41) { DirtyStops++; On(t).Counts[SysDay.Dirty]++; continue; }
+                if (id == 12) { Boots++; On(t).Counts[SysDay.Boots]++; }
+                if (id == 42 || id == 506) { Standbys++; On(t).Counts[SysDay.Standbys]++; }
                 marks.Add(new KeyValuePair<DateTime, bool>(t, id == 12 || id == 107 || id == 507));
             }
             if (DateTime.Now < to && marks.Count > 0) marks.Add(new KeyValuePair<DateTime, bool>(DateTime.Now, false));
-            Awake = AwakeHours(marks);
-            Try("系统更新", delegate { Updates = Events("System", "Provider[@Name='Microsoft-Windows-WindowsUpdateClient'] and EventID=19", from, to).Count(); });
+            Awake = AwakeHours(marks); foreach (var d in Awake) On(DateTime.ParseExact(d.Key, "yyyy-MM-dd", CultureInfo.InvariantCulture)).Awake = d.Value;
+            Try("系统更新", delegate { foreach (var e in Events("System", "Provider[@Name='Microsoft-Windows-WindowsUpdateClient'] and EventID=19", from, to)) { Updates++; if (e.TimeCreated != null) On(e.TimeCreated.Value).Counts[SysDay.Updates]++; } });
         }
 
         // true=亮屏或开机，false=待机或关机。超过 20 小时的区间多半是漏记了结束事件，丢弃。
@@ -144,16 +163,21 @@ namespace WinRecap
             foreach (var e in Events("Application", "(Provider[@Name='Application Error'] and EventID=1000) or (Provider[@Name='Application Hang'] and EventID=1002)", from, to))
             {
                 if (CrashFrom == "" && e.TimeCreated != null) CrashFrom = e.TimeCreated.Value.ToString("yyyy-MM-dd");
-                if (e.Id == 1002) Hangs++; else Crashes++;
+                if (e.Id == 1002) Hangs++; else Crashes++; SysDay day = e.TimeCreated == null ? null : On(e.TimeCreated.Value); if (day != null) day.Counts[e.Id == 1002 ? SysDay.Hangs : SysDay.Crashes]++;
                 string n = e.Properties.Count > 0 ? Convert.ToString(e.Properties[0].Value) : ""; if (n == "") continue;
                 if (hidden.Contains(n.ToLowerInvariant())) n = "已隐藏";
-                int c; CrashBy.TryGetValue(n, out c); CrashBy[n] = c + 1;
+                int c; CrashBy.TryGetValue(n, out c); CrashBy[n] = c + 1; if (day != null) { day.Failed.TryGetValue(n, out c); day.Failed[n] = c + 1; }
             }
         }
 
         void ReadInstalls(DateTime from, DateTime to)
         {
-            var seen = new HashSet<string>(); const string path = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
+            foreach (var x in ListSoftware()) { Present.Add(x.Name); DateTime t; if (DateTime.TryParseExact(x.Installed, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= from && t < to) { int c; Installs.TryGetValue(x.Installed, out c); Installs[x.Installed] = c + 1; InstallCount++; } }
+        }
+        // “应用和功能”里列出的软件
+        public static List<Software> ListSoftware()
+        {
+            var r = new List<Software>(); var seen = new HashSet<string>(); const string path = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
             foreach (var src in new[] { Tuple.Create(RegistryHive.LocalMachine, RegistryView.Registry64), Tuple.Create(RegistryHive.LocalMachine, RegistryView.Registry32), Tuple.Create(RegistryHive.CurrentUser, RegistryView.Registry64) })
                 using (var b = RegistryKey.OpenBaseKey(src.Item1, src.Item2)) using (var k = b.OpenSubKey(path))
                 {
@@ -162,9 +186,10 @@ namespace WinRecap
                     {
                         string name = s.GetValue("DisplayName") as string, date = Convert.ToString(s.GetValue("InstallDate")); DateTime t;
                         if (string.IsNullOrEmpty(name) || Convert.ToString(s.GetValue("SystemComponent")) == "1" || s.GetValue("ParentKeyName") != null || !seen.Add(name)) continue;
-                        if (DateTime.TryParseExact(date, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) && t >= from && t < to) { string d = t.ToString("yyyy-MM-dd"); int c; Installs.TryGetValue(d, out c); Installs[d] = c + 1; InstallCount++; }
+                        r.Add(new Software { Name = name, Version = Convert.ToString(s.GetValue("DisplayVersion")), Installed = DateTime.TryParseExact(date, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out t) ? t.ToString("yyyy-MM-dd") : "" });
                     }
                 }
+            return r;
         }
 
         static readonly string[][] Types = {

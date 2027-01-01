@@ -14,12 +14,12 @@ namespace WinRecap
 {
     class GpuLoad { public string Name; public string Luid; public double Total, Used, Shared, Busy; public Dictionary<string, double> Engines = new Dictionary<string, double>(); }
     class DiskLoad { public int Index; public string Letters = ""; public double Busy, Read, Write, Latency; }
-    class ProcLoad { public string Key; public double Cpu, Memory; public int Count; }
+    class ProcLoad { public string Key; public double Cpu, Memory, Read, Write; public int Count; }
 
     // 某一刻的性能。只用于显示，不写入记录
     class PerfSample
     {
-        public double Cpu, Clock, Power, Temp, MemTotal, MemFree, Commit, CommitLimit, Cache, Paged, Nonpaged, Down, Up; public double[] Cores = new double[0];
+        public double Cpu, Clock, Power, MemTotal, MemFree, Commit, CommitLimit, Cache, Paged, Nonpaged, Down, Up; public double[] Cores = new double[0];
         public int Processes, Threads, Handles; public string Adapter = ""; public double Link;
         public List<GpuLoad> Gpus = new List<GpuLoad>(); public List<DiskLoad> Disks = new List<DiskLoad>(); public List<ProcLoad> Procs = new List<ProcLoad>();
         public double Mem { get { return MemTotal > 0 ? (MemTotal - MemFree) / MemTotal * 100 : 0; } }
@@ -35,21 +35,24 @@ namespace WinRecap
         [DllImport("pdh.dll")] static extern int PdhCollectQueryData(IntPtr query);
         [DllImport("pdh.dll", CharSet = CharSet.Unicode)] static extern int PdhGetFormattedCounterArray(IntPtr counter, uint format, ref int size, out int count, IntPtr buffer);
         [DllImport("pdh.dll")] static extern int PdhCloseQuery(IntPtr query);
-        [DllImport("ntdll.dll")] static extern int NtQuerySystemInformation(int kind, IntPtr buffer, int size, out int need);
         [DllImport("psapi.dll")] static extern bool GetPerformanceInfo(out PERFORMANCE p, int size);
         [StructLayout(LayoutKind.Sequential)] struct PERFORMANCE { public int Size; public UIntPtr Commit, CommitLimit, CommitPeak, Total, Free, Cache, Kernel, Paged, Nonpaged, Page; public int Handles, Processes, Threads; }
 
         readonly IntPtr query; readonly Dictionary<string, IntPtr> counters = new Dictionary<string, IntPtr>(); readonly List<GpuLoad> cards = Dxgi.Adapters();
-        Dictionary<long, long> cpuTimes = new Dictionary<long, long>(); Dictionary<string, long[]> net = new Dictionary<string, long[]>(); DateTime last; readonly object gate = new object(); bool closed;
+        readonly ProcScan scan = new ProcScan(); Dictionary<string, long[]> net = new Dictionary<string, long[]>(); DateTime last; readonly object gate = new object(); bool closed;
 
-        public PerfReader()
+        public PerfReader(bool gpuOnly = false)
         {
             if (PdhOpenQuery(null, IntPtr.Zero, out query) != 0) throw new Win32Exception(Lang.T("无法读取性能计数器", "Performance counters are not available"));
-            foreach (string p in new[] { @"\Processor Information(*)\% Processor Utility", @"\Processor Information(_Total)\% Processor Performance", @"\Processor Information(_Total)\Processor Frequency", @"\Energy Meter(*)\Power", @"\Thermal Zone Information(*)\Temperature",
+            if (gpuOnly) { const string g = @"\GPU Engine(*)\Utilization Percentage"; IntPtr c; if (PdhAddEnglishCounter(query, g, IntPtr.Zero, out c) == 0) counters[g] = c; PdhCollectQueryData(query); return; }
+            foreach (string p in new[] { @"\Processor Information(*)\% Processor Utility", @"\Processor Information(_Total)\% Processor Performance", @"\Processor Information(_Total)\Processor Frequency", @"\Energy Meter(*)\Power",
                 @"\GPU Engine(*)\Utilization Percentage", @"\GPU Adapter Memory(*)\Dedicated Usage", @"\GPU Adapter Memory(*)\Shared Usage", @"\PhysicalDisk(*)\% Idle Time", @"\PhysicalDisk(*)\Disk Read Bytes/sec", @"\PhysicalDisk(*)\Disk Write Bytes/sec", @"\PhysicalDisk(*)\Avg. Disk sec/Transfer" })
             { IntPtr c; if (PdhAddEnglishCounter(query, p, IntPtr.Zero, out c) == 0) counters[p] = c; } // 有的机器没有某项计数器，缺了就不显示
-            PdhCollectQueryData(query); Processes(0); Network(new PerfSample(), 0); last = DateTime.UtcNow;
+            PdhCollectQueryData(query); scan.Read(); Network(new PerfSample(), 0); last = DateTime.UtcNow;
         }
+
+        // 最忙的一块显卡在两次读取之间的平均占用
+        public double GpuBusy() { lock (gate) { var s = new PerfSample(); if (closed || counters.Count == 0) return -1; PdhCollectQueryData(query); Gpus(s); return s.Gpus.Count == 0 ? -1 : s.Gpu; } }
 
         List<KeyValuePair<string, double>> Values(string path)
         {
@@ -76,12 +79,11 @@ namespace WinRecap
                 s.Cores = use.Where(x => !x.Key.Contains("_Total")).OrderBy(x => int.Parse(x.Key.Split(',')[0])).ThenBy(x => int.Parse(x.Key.Split(',')[1])).Select(x => Cap(x.Value)).ToArray();
                 s.Clock = One(@"\Processor Information(_Total)\Processor Frequency") * One(@"\Processor Information(_Total)\% Processor Performance") / 100;
                 s.Power = Values(@"\Energy Meter(*)\Power").Where(x => x.Key.EndsWith("_PKG", StringComparison.OrdinalIgnoreCase)).Sum(x => x.Value) / 1000;
-                s.Temp = Values(@"\Thermal Zone Information(*)\Temperature").Select(x => x.Value - 273.15).Where(t => t > 15 && t < 115).DefaultIfEmpty(0).Max();
                 PERFORMANCE p; if (GetPerformanceInfo(out p, Marshal.SizeOf(typeof(PERFORMANCE))))
                 {
                     double g = (double)p.Page; s.MemTotal = (double)p.Total * g; s.MemFree = (double)p.Free * g; s.Commit = (double)p.Commit * g; s.CommitLimit = (double)p.CommitLimit * g; s.Cache = (double)p.Cache * g; s.Paged = (double)p.Paged * g; s.Nonpaged = (double)p.Nonpaged * g; s.Handles = p.Handles; s.Processes = p.Processes; s.Threads = p.Threads;
                 }
-                Gpus(s); Disks(s); Network(s, dt); s.Procs = Processes(dt); return s;
+                Gpus(s); Disks(s); Network(s, dt); s.Procs = scan.Read(); if (dt > 0) foreach (var q in s.Procs) q.Cpu *= 100 / dt / Environment.ProcessorCount; return s;
             }
         }
 
@@ -123,30 +125,37 @@ namespace WinRecap
             catch (NetworkInformationException) { }
         }
 
+        public void Dispose() { lock (gate) { if (!closed) { closed = true; PdhCloseQuery(query); } } }
+    }
+
+    // 各程序自上次读取以来占用处理器的秒数
+    class ProcScan
+    {
+        [DllImport("ntdll.dll")] static extern int NtQuerySystemInformation(int kind, IntPtr buffer, int size, out int need);
+        Dictionary<long, long[]> cpuTimes; long last;
+
         // 一次取回全部进程，不逐个打开，因此也看得到管理员权限的进程。同名进程合并
-        List<ProcLoad> Processes(double dt)
+        public List<ProcLoad> Read()
         {
             var r = new Dictionary<string, ProcLoad>(); if (IntPtr.Size != 8) return new List<ProcLoad>(); int size = 1 << 20, need; IntPtr b = Marshal.AllocHGlobal(size);
             try
             {
                 int hr; while ((hr = NtQuerySystemInformation(5, b, size, out need)) == unchecked((int)0xC0000004) && size < 1 << 26) { size = Math.Max(need, size) + (1 << 18); Marshal.FreeHGlobal(b); b = IntPtr.Zero; b = Marshal.AllocHGlobal(size); }
-                if (hr != 0) return new List<ProcLoad>(); var now = new Dictionary<long, long>(); IntPtr e = b;
+                if (hr != 0) return new List<ProcLoad>(); var now = new Dictionary<long, long[]>(); IntPtr e = b;
                 while (true)
                 {
-                    int next = Marshal.ReadInt32(e); long pid = Marshal.ReadInt64(e, 80), t = Marshal.ReadInt64(e, 40) + Marshal.ReadInt64(e, 48), born = Marshal.ReadInt64(e, 32), id = pid ^ born, was; int len = Marshal.ReadInt16(e, 56); IntPtr name = Marshal.ReadIntPtr(e, 64);
+                    int next = Marshal.ReadInt32(e); long pid = Marshal.ReadInt64(e, 80), t = Marshal.ReadInt64(e, 40) + Marshal.ReadInt64(e, 48), born = Marshal.ReadInt64(e, 32), id = pid ^ born, rd = Marshal.ReadInt64(e, 232), wr = Marshal.ReadInt64(e, 240); long[] was; int len = Marshal.ReadInt16(e, 56); IntPtr name = Marshal.ReadIntPtr(e, 64);
                     if (pid != 0)
                     {
                         string k = name == IntPtr.Zero ? "system" : Marshal.PtrToStringUni(name, len / 2).ToLowerInvariant(); ProcLoad p; if (!r.TryGetValue(k, out p)) r[k] = p = new ProcLoad { Key = k };
-                        now[id] = t; p.Count++; p.Memory += Marshal.ReadInt64(e, 8); if (dt > 0 && cpuTimes.TryGetValue(id, out was)) p.Cpu += Math.Max(0, t - was) / 1e7 / dt / Environment.ProcessorCount * 100;
+                        now[id] = new[] { t, rd, wr }; p.Count++; p.Memory += Marshal.ReadInt64(e, 8); if (cpuTimes != null) { if (!cpuTimes.TryGetValue(id, out was)) was = born > last ? new long[3] : now[id]; p.Cpu += Math.Max(0, t - was[0]) / 1e7; p.Read += Math.Max(0, rd - was[1]); p.Write += Math.Max(0, wr - was[2]); } // 上次之后才启动的，从头算
                     }
                     if (next == 0) break; e += next;
                 }
-                cpuTimes = now; return r.Values.ToList();
+                cpuTimes = now; last = DateTime.UtcNow.ToFileTimeUtc(); return r.Values.ToList();
             }
             finally { if (b != IntPtr.Zero) Marshal.FreeHGlobal(b); }
         }
-
-        public void Dispose() { lock (gate) { if (!closed) { closed = true; PdhCloseQuery(query); } } }
     }
 
     // 显卡名称和显存。只列举，不创建设备
