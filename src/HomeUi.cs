@@ -71,7 +71,7 @@ namespace WinRecap
             var week = Enumerable.Range(0, 7).Select(i => used(of(today.AddDays(i - 6)))).ToArray(); var full = week.Take(6).Where(v => v >= 1).ToList(); UIElement seven = null; if (full.Count > 0)
             {
                 Func<int, string> name = i => { var t = today.AddDays(i - 6); return i == 6 ? L("今天", "Today") : L("周" + "日一二三四五六"[(int)t.DayOfWeek], t.ToString("ddd", CultureInfo.InvariantCulture)); };
-                var art = new Columns { Height = 218, Values = week, Star = 6, Text = Report.Hours, Marks = Enumerable.Range(0, 7).Select(i => i == 6 ? name(i) : Lang.En ? name(i).Substring(0, 2) : name(i).Substring(1)).ToArray(), Tips = week.Select((v, i) => name(i) + "  " + (v >= 1 ? Report.Hours(v) : L("没有用", "none"))).ToArray() }; if (arriving) art.Enter(200); var s = Head(L("最近 7 天", "Last 7 days"), L("平时一天 ", "Usually ") + Report.Hours(full.Average()) + L("", " a day")); s.Children.Add(art); seven = s;
+                var art = new Columns { Height = 218, Values = week, Star = 6, Text = v => "", Marks = Enumerable.Range(0, 7).Select(i => i == 6 ? name(i) : Lang.En ? name(i).Substring(0, 2) : name(i).Substring(1)).ToArray(), Tips = week.Select((v, i) => name(i) + "  " + (v >= 1 ? Report.Hours(v) : L("没有用", "none"))).ToArray() }; if (arriving) art.Enter(200); var s = Head(L("最近 7 天", "Last 7 days"), L("平时一天 ", "Usually ") + Report.Hours(full.Average()) + L("", " a day")); s.Children.Add(art); seven = s;
             }
             if (screen != null && seven != null) { var g = Two(Panel(screen, 0, 5), Panel(seven, 5, 0)); g.ColumnDefinitions[0].Width = new GridLength(1.3, GridUnitType.Star); p.Children.Add(g); } else if (screen != null || seven != null) p.Children.Add(Panel(screen ?? seven));
 

@@ -297,7 +297,7 @@ static class Tests
     static void Updates()
     {
         string real = Updater.Base; Check("updates come from the project's own releases", real == "https://github.com/JINGQINLIN/WinRecap/releases/");
-        var notes = Change.All(); Check("this version has release notes", notes[0].Version == Installer.Version && notes.All(c => c.Lines.Count > 0)); Check("only unseen notes are shown", Change.Since("0.4.2").All(c => new Version(c.Version) > new Version("0.4.2")) && Change.Since(Installer.Version).Count == 0 && Change.Since("").Count == 1);
+        var notes = Change.All(); Check("this version has release notes", notes[0].Version == Installer.Version && notes.All(c => c.Lines.Count > 0)); Check("every note starts with its kind", notes.SelectMany(c => c.Lines).All(l => new[] { "新增：", "改进：", "修复：" }.Any(l.StartsWith))); Check("only unseen notes are shown", Change.Since("0.4.2").All(c => new Version(c.Version) > new Version("0.4.2")) && Change.Since(Installer.Version).Count == 0 && Change.Since("").Count == 1);
         Lang.Only("en"); try { Check("release notes are translated", Change.All().SelectMany(c => c.Lines).All(l => l.All(x => x < 0x3000))); } finally { Lang.Only("zh"); }
         Check("version numbers are strict", Updater.Newer("99.0.0") && !Updater.Newer(Installer.Version) && !Updater.Newer("0.0.1") && !Updater.Newer("99.0") && !Updater.Newer("99.0.0/../x") && !Updater.Newer(null));
         var web = new System.Net.HttpListener(); int port = 0; for (int i = 0; port == 0; i++) try { int p = 20000 + new Random().Next(20000); web.Prefixes.Clear(); web.Prefixes.Add("http://localhost:" + p + "/"); web.Start(); port = p; } catch (System.Net.HttpListenerException) { if (i == 5) throw; web = new System.Net.HttpListener(); }

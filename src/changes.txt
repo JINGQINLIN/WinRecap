@@ -1,48 +1,35 @@
 ## 0.7.0
-程序城市：用得越久楼越高，拖动钟点看灯亮|Program city: taller buildings for more use, and lights that follow the hour
-硬盘地层：装上当天就能挖到很多年前的文件|Disk strata: dig down to files from years ago, from day one
-窗口的一生、屏幕领地、废纸篓|The life of windows, screen territory and the Recycle Bin
-最忙和最闲的处理器核心|The busiest and the sleepiest CPU core
-鼠标画可以播放生长过程|Watch your mouse painting grow
-把喜欢的画面做成壁纸，可以加上标识|Turn your favourites into wallpapers, with the logo if you like
-性能页的配置重新设计|Redesigned system specifications on the Performance page
-概览页重新设计，今天用过的程序都在一块屏幕上|Redesigned Overview: today's programs share one screen
-AI 页重新设计，可以看最近 7 天到一年|Redesigned AI page, from the last 7 days to a year
-可以自动清理旧的周报和月报|Old weekly and monthly reports can be cleared automatically
-报告页重做：一年一张图，年、季、月、周各就各位|A new Reports page: one map per year, with every year, quarter, month and week in its place
-电池：拔掉电源的日子、放出的电、电量潮汐|Battery: time off the cord, energy used and the daily tide
-开了充电上限时，不再误判成电池老化|A charge limit is no longer mistaken for battery wear
-每天留存系统日志，年底的报告不再缺前几个月|System log entries are now kept every day, so yearly reports no longer miss the first months
-为年底的新报告多积累一批数据，可在设置里关闭|More data is collected for future reports. Turn it off in Settings
-修复回顾动画结束时跳一下，以及重复点击侧边栏时页面刷新|Fixed a jump at the end of recap animations, and pages reloading when you click the sidebar again
-
-## 0.6.0
-磁盘空间的一年：盘片图、潮汐图，看看谁占了地方|A year of disk space: platters, tides and what takes up room
-等待与卡顿：陪电脑转了多久圈，谁最爱卡死|Waiting and freezes: time with the busy cursor, and which program freezes the most
-增强报告，默认关闭：键盘热力图、鼠标画的一年、暴躁点击|Enhanced reports, off by default: keyboard heatmap, a year drawn by your mouse, rage clicks
-新角度：两面的你、每月主角、新欢旧爱、最佳拍档|New angles: two sides of you, monthly stars, new favourites and old ones, best partners
-新增五项记录：程序往来、声音来源、程序占用、等待与卡顿、磁盘空间，可在设置里关闭|Five new things recorded: moves between programs, where sound comes from, program CPU use, waiting and freezes, disk space. Turn them off in Settings
-
-## 0.5.1
-回顾翻页更顺滑|Smoother page changes in the recap
-动画更自然，刻度盘会跟着鼠标起伏|More natural motion, and the dial responds to your mouse
-提示统一成软件自己的样式|Messages now match the rest of the app
+新增：报告加入程序城市、硬盘地层、窗口的一生、屏幕领地、废纸篓和处理器核心|New: Program city, disk strata, life of windows, screen territory, Recycle Bin and CPU cores in reports
+新增：报告加入磁盘空间变化、等待与卡顿、电池使用情况|New: Disk space, waiting and freezes, and battery use in reports
+新增：报告加入每月主角、新欢旧爱和最佳拍档|New: Monthly stars, new and old favourites, and best partners in reports
+新增：增强报告，包含键盘热力图、鼠标轨迹和暴躁点击，默认关闭|New: Enhanced reports with a keyboard heatmap, mouse trails and rage clicks, off by default
+新增：报告中的部分画面可以做成桌面壁纸|New: Turn some report pictures into desktop wallpapers
+新增：自动清理旧的周报和月报，默认关闭|New: Clear old weekly and monthly reports automatically, off by default
+新增：更多记录项目，可在设置中分别关闭|New: More items recorded, each can be turned off in Settings
+改进：重新设计概览、AI、报告和电脑配置页面|Improved: Redesigned Overview, AI, Reports and PC specifications pages
+改进：AI 用量可以查看最近 7 天、30 天、90 天和一年|Improved: AI usage for the last 7, 30 or 90 days, or a year
+改进：每天保存系统日志，年报不再缺少早期记录|Improved: System log entries are saved daily, so yearly reports keep the early months
+改进：回顾翻页和界面动画更流畅|Improved: Smoother recap pages and animations
+改进：提示框统一为软件自己的样式|Improved: Messages match the rest of the app
+修复：开启充电上限后，电池健康度被误判为下降|Fixed: A charge limit was mistaken for battery wear
+修复：回顾动画结束时画面跳动|Fixed: Pictures jumped at the end of recap animations
+修复：重复点击侧边栏时页面反复刷新|Fixed: Pages reloaded when the same sidebar item was clicked again
 
 ## 0.5.0
-年度回顾：全屏播放这一年，喜欢的卡片可以存成图片|Yearly recap: play your year full screen and save the cards you like
-使用人格和成就|PC persona and badges
-性能页：实时状态和电脑配置|Performance page: live status and PC specifications
-报告合成一页，旧报告也会换上新界面|Reports are now a single page, and old ones get the new look too
-可以删除报告|Reports can be deleted
-更有弹性的动画|Springier animations
-更清爽的设置|Tidier settings
+新增：年度回顾，全屏播放并可将卡片存为图片|New: Yearly recap, played full screen, with cards you can save as images
+新增：使用人格和成就|New: PC persona and badges
+新增：性能页，显示实时状态和电脑配置|New: Performance page with live status and PC specifications
+新增：删除报告|New: Delete reports
+改进：报告合并为一页，旧报告同步使用新界面|Improved: Reports are a single page, and old ones use the new design too
+改进：界面动画更有弹性|Improved: Springier animations
+改进：精简设置页|Improved: Simpler Settings
 
 ## 0.4.2
-一键更新，更新前自动备份|One-click updates, with a backup taken first
-可以从备份恢复|Restore from a backup
-设置页，外观和主题色|Settings page, appearance and accent colours
-零碎的系统程序合并显示|Small system programs are shown as one
-修复窗口打开时闪一下灰底|Fixed a grey flash when windows open
+新增：一键更新，更新前自动备份|New: One-click updates, with a backup taken first
+新增：从备份恢复数据|New: Restore data from a backup
+新增：设置页，可更换外观和主题色|New: Settings page with appearance and accent colours
+改进：零散的系统程序合并显示|Improved: Small system programs are shown as one
+修复：打开窗口时闪现灰色背景|Fixed: Grey flash when a window opens
 
 ## 0.4.0
-第一个版本|First release
+新增：第一个版本|New: First release

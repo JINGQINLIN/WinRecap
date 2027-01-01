@@ -103,9 +103,10 @@ namespace WinRecap
         // 写出一套完整的演示环境：WinRecap.exe demo --home 文件夹，然后 WinRecap.exe --data 文件夹
         public static void Home(Store s, DateTime now)
         {
-            s.Create(); var made = Days(now); foreach (var d in made) s.Save(d); foreach (var x in PlusDays(made)) s.SavePlus(x); DiskLog.Save(s, Disk(now.Year).Where(d => string.CompareOrdinal(d.Date, now.ToString("yyyy-MM-dd")) <= 0)); Rock(now.Year).Save(s); var set = new Settings(s.SettingsFile); var v = new List<string> { "onboarded", now.ToString("yyyy-MM-dd"), "demo", "1", "plan.time", "9:00", "scope.meeting", "1", "scope.files", "1", "plus", "1" }; v.AddRange(Period.Baseline(now)); set.Set(v.ToArray());
-            Ai.Save(s, AiRows(now.Year).Where(u => string.CompareOrdinal(u.Date, now.ToString("yyyy-MM-dd")) <= 0), now); string info; var list = new List<Period>(); foreach (var q in new[] { Period.Of(PeriodKind.quarter, now).Prev(), Period.Of(PeriodKind.month, now).Prev(), Period.Of(PeriodKind.week, now).Prev().Prev(), Period.Of(PeriodKind.week, now).Prev() }) if (q.Start.Year == now.Year) list.Add(q);
-            foreach (var p in list) { var at = p.End.AddHours(9); Program.Generate(s, p, at, null, out info); } Program.Generate(s, Period.Of(PeriodKind.year, now), now, null, out info);
+            bool early = now.Month <= 3; int first = early ? now.Year - 1 : now.Year; string today = now.ToString("yyyy-MM-dd"); // 年初时带上去年，不然几乎是空的
+            s.Create(); var made = (early ? Days(first) : new List<Day>()).Concat(Days(now)).ToList(); foreach (var d in made) s.Save(d); foreach (var x in PlusDays(made)) s.SavePlus(x); DiskLog.Save(s, Enumerable.Range(first, now.Year - first + 1).SelectMany(y => Disk(y)).Where(d => string.CompareOrdinal(d.Date, today) <= 0)); Rock(first).Save(s); var set = new Settings(s.SettingsFile); var v = new List<string> { "onboarded", now.ToString("yyyy-MM-dd"), "demo", "1", "plan.time", "9:00", "scope.meeting", "1", "scope.files", "1", "plus", "1" }; v.AddRange(Period.Baseline(now)); set.Set(v.ToArray());
+            Ai.Save(s, Enumerable.Range(first, now.Year - first + 1).SelectMany(AiRows).Where(u => string.CompareOrdinal(u.Date, today) <= 0), now); string info; var list = new List<Period>(); foreach (var q in new[] { Period.Of(PeriodKind.quarter, now).Prev(), Period.Of(PeriodKind.month, now).Prev(), Period.Of(PeriodKind.week, now).Prev().Prev(), Period.Of(PeriodKind.week, now).Prev() }) if (q.Start.Year >= first) list.Add(q);
+            foreach (var p in list) { var at = p.End.AddHours(9); Program.Generate(s, p, at, null, out info); } Program.Generate(s, Period.Of(PeriodKind.year, new DateTime(first, 1, 1)), now, null, out info);
         }
 
         // 截取一个周期
